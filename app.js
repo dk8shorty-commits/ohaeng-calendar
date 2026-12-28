@@ -368,7 +368,7 @@ function renderResult() {
   const td = COPY.tengodToday[today.rel];
   $('todayDetail').hidden = false;
   $('todayDetail').innerHTML =
-    `<div class="td-head"><b>${dayLabel}의 실천 3줄</b> · ${today.rel} (${today.kw})</div>` +
+    `<div class="td-head"><b>${dayLabel}의 실천 3줄</b> · ${today.rel} <span style="white-space:nowrap">(${today.kw})</span></div>` +
     `<div class="td-grid">` +
       `<div class="td-row"><span class="td-lbl">잘 맞는 일</span><span class="td-txt">${td.do}</span></div>` +
       `<div class="td-row"><span class="td-lbl">쉴 일</span><span class="td-txt">${td.rest}</span></div>` +
@@ -390,7 +390,7 @@ function renderResult() {
   $('elCard').hidden = false;
   $('balanceBadge').textContent = bal.label;
   $('elBars').innerHTML = r.pct.map((v, i) => {
-    const w = Math.max(4, Math.round((v / maxPct) * 100));
+    const w = v <= 0.5 ? 0 : Math.max(4, Math.round((v / maxPct) * 100));
     const lv = v >= 28 ? '많음' : v >= 15 ? '보통' : v > 0.5 ? '적음' : '없음';
     return `<li class="el-bar-row"><span class="el-bar-name">${EL_INFO[i].name}</span><div class="el-track"><div class="el-fill e${i}" style="width:${w}%"></div></div><span class="el-bar-lv">${lv}</span></li>`;
   }).join('');
