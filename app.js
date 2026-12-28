@@ -175,7 +175,7 @@ const COPY = {
   },
 };
 
-const NOTICE = '이 기기에서 계산했고, 설명 문장은 AI의 도움을 받아 미리 썼어요. 그림도 AI 도구로 만들었어요. 재미로 보는 참고용이며 결과를 보장하지 않아요. 건강·법률·투자처럼 중요한 결정의 근거로 쓰지 마세요.';
+const NOTICE = '이 기기에서 계산했고, 설명 문장은 AI의 도움을 받아 미리 썼어요. 그림도 AI 도구로 만들었어요. 재미로 보는 참고용이며 결과를 보장하지 않아요. 건강·법률·투자처럼 중요한 결정의 근거로 쓰지 마세요. 방문 수는 쿠키 없이 익명으로만 셉니다.';
 const PUBLIC_BASE_URL = 'https://dk8shorty-commits.github.io/ohaeng-calendar/';
 
 let cal = 'solar';
@@ -1021,6 +1021,31 @@ function init() {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
   syncUnknown();
+
+  /* 라이브 GitHub Pages에서만 무쿠키 익명 방문 집계 (생년월일·시각 미전송, 미니앱·로컬 제외) */
+  try {
+    if (window.location.hostname === 'dk8shorty-commits.github.io') {
+      const safePath = incomingSrc ? `/ohaeng-calendar/?src=${incomingSrc}` : '/ohaeng-calendar/';
+      window.goatcounter = {
+        no_onload: true,
+        allow_local: false,
+        path: safePath,
+        referrer: incomingSrc ? `src:${incomingSrc}` : document.referrer,
+      };
+      const gc = document.createElement('script');
+      gc.dataset.goatcounter = 'https://ohaengcal.goatcounter.com/count';
+      gc.async = true;
+      gc.src = 'https://gc.zgo.at/count.js';
+      gc.onload = () => {
+        try {
+          if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+            window.goatcounter.count({ path: safePath, title: '이번 주 오행 달력' });
+          }
+        } catch (_) {}
+      };
+      document.head.appendChild(gc);
+    }
+  } catch (_) {}
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
