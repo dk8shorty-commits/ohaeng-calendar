@@ -73,21 +73,74 @@ const SINJI = [
   { name: '해시', range: '밤 9~11시', hh: 22, mi: 0 },
 ];
 const NOTICE = '이 기기에서 계산했고, 설명 문장은 AI의 도움을 받아 미리 썼어요. 재미로 보는 참고용이며 결과를 보장하지 않아요. 건강·법률·투자처럼 중요한 결정의 근거로 쓰지 마세요.';
+const PUBLIC_BASE_URL = 'https://dk8shorty-commits.github.io/ohaeng-calendar/';
 
 let cal = 'solar';
 let state = null; // 마지막 계산 결과(메모리에만)
+let targetWeekMon = null; // ?w=YYYY-Www 로 들어왔을 때 고정된 주(월요일)
+let incomingSrc = ''; // ?src= 유입 출처 (영숫자·-·_ 만 허용)
 
 function show(id) {
   ['scr-home', 'scr-input', 'scr-result', 'scr-plus', 'scr-thanks', 'scr-minor'].forEach(s => { $(s).hidden = (s !== id); });
   window.scrollTo(0, 0);
 }
 
-/* ---------- 주간 달력 ---------- */
+/* ---------- 주간 달력 & 개인정보 없는 공유 URL (?w, ?src) ---------- */
 function startOfWeek(base) {
   const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
   const back = (d.getDay() + 6) % 7; // 월요일 시작
   d.setDate(d.getDate() - back);
   return d;
+}
+function isoWeekKey(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+function parseIsoWeekKey(raw) {
+  if (!raw || !/^(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])$/.test(raw)) return null;
+  const [, ys, ws] = raw.match(/^(\d{4})-W(\d{2})$/);
+  const y = +ys, w = +ws;
+  if (y < 2000 || y > 2100) return null;
+  const jan4 = new Date(Date.UTC(y, 0, 4));
+  const jan4Day = jan4.getUTCDay() || 7;
+  const monUtc = new Date(jan4);
+  monUtc.setUTCDate(jan4.getUTCDate() - jan4Day + 1 + (w - 1) * 7);
+  const mon = new Date(monUtc.getUTCFullYear(), monUtc.getUTCMonth(), monUtc.getUTCDate());
+  // 53주차가 실제로 없는 해는 거부
+  return isoWeekKey(mon) === `${ys}-W${ws}` ? mon : null;
+}
+function sanitizeSrc(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim().toLowerCase();
+  return /^[a-z0-9_-]{1,24}$/.test(s) ? s : '';
+}
+function readShareParams() {
+  try {
+    const q = new URLSearchParams(window.location.search || '');
+    targetWeekMon = parseIsoWeekKey(q.get('w'));
+    incomingSrc = sanitizeSrc(q.get('src'));
+  } catch (_) {
+    targetWeekMon = null;
+    incomingSrc = '';
+  }
+}
+function buildShareUrl(monDate) {
+  const wk = isoWeekKey(monDate);
+  const params = new URLSearchParams();
+  params.set('w', wk);
+  params.set('src', 'share');
+  return `${PUBLIC_BASE_URL}?${params.toString()}`;
+}
+function activeBaseDate() {
+  const today = new Date();
+  if (!targetWeekMon) return today;
+  const todayMon = startOfWeek(today);
+  if (todayMon.toDateString() === targetWeekMon.toDateString()) return today;
+  return new Date(targetWeekMon.getFullYear(), targetWeekMon.getMonth(), targetWeekMon.getDate());
 }
 function weekDays(base) {
   const mon = startOfWeek(base);
@@ -111,11 +164,12 @@ function dirIndex(r, dayEl) {
 function buildWeek(myStem, r, base) {
   const days = weekDays(base);
   const v = weekVariant(startOfWeek(base));
+  const realTodayStr = new Date().toDateString();
   return days.map(d => {
     const dp = S.dayPillar(d.getFullYear(), d.getMonth() + 1, d.getDate());
     const rel = S.tenGod(myStem, dp.s);
     const el = S.STEM_E[dp.s];
-    const isToday = d.toDateString() === base.toDateString();
+    const isToday = d.toDateString() === realTodayStr;
     return { date: d, rel, el, kw: REL[rel].kw, line: REL[rel].lines[v], isToday,
       dir: dirIndex(r, el).dirEl };
   });
@@ -138,6 +192,11 @@ function renderSample() {
       <div class="body"><span class="rel"><strong>${s.rel}</strong> · ${REL[s.rel].kw}</span><div class="line">${s.line}</div></div>
       <span class="dot" style="background:${EL_INFO[s.el].color}">${EL_INFO[s.el].name}</span>
     </li>`).join('');
+  if (targetWeekMon) {
+    const wk = isoWeekKey(targetWeekMon);
+    const sun = new Date(targetWeekMon); sun.setDate(targetWeekMon.getDate() + 6);
+    $('sampleRange').textContent = `예시 · ${wk} (${fmtShort(targetWeekMon)} – ${fmtShort(sun)})`;
+  }
 }
 
 /* ---------- 입력 ---------- */
@@ -197,7 +256,7 @@ function submit(e) {
   if (b.err) { $('formErr').textContent = b.err; return; }
   $('formErr').textContent = '';
   const r = S.calc({ y: b.sy, m: b.sm, d: b.sd, hh: b.hh, mi: b.mi, unknown: b.unknown, lon: 127.5, solarTime: false, late: false });
-  state = { b, r, myStem: r.pil[2].s, me: S.STEM_E[r.pil[2].s], base: new Date() };
+  state = { b, r, myStem: r.pil[2].s, me: S.STEM_E[r.pil[2].s], base: activeBaseDate() };
   renderResult();
   show('scr-result');
 }
@@ -207,7 +266,13 @@ function renderResult() {
   const { b, r, myStem, me, base } = state;
   const week = buildWeek(myStem, r, base);
   const mon = week[0].date, sun = week[6].date;
-  $('rRange').textContent = `${fmtShort(mon)} – ${fmtShort(sun)}`;
+  const wkKey = isoWeekKey(mon);
+  const hasToday = week.some(w => w.isToday);
+  $('rRange').textContent = `${fmtShort(mon)} – ${fmtShort(sun)} · ${wkKey}`;
+  $('rTodayBadge').textContent = hasToday ? '오늘' : (incomingSrc ? '공유 주간' : wkKey);
+  $('shareMsg').textContent = '';
+  $('shareBox').hidden = true;
+  $('shareUrlInput').value = buildShareUrl(mon);
   $('meRow').innerHTML = `<span class="el"><span style="background:${EL_INFO[me].color}"></span>${EL_INFO[me].name} 일간 · ${S.STEM[myStem]}(${S.STEM_H[myStem]})</span>` +
     `<span class="fine">${b.lunar ? `음력 ${b.m}.${b.d} → 양력 ${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}` : `${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}`}${b.unknown ? ' · 시각 모름' : ' · ' + b.sinjiName}</span>`;
 
@@ -318,7 +383,30 @@ function renderCard(data) {
 }
 
 /* ---------- 이벤트 ---------- */
+async function copyShareLink() {
+  if (!state) return;
+  const url = buildShareUrl(startOfWeek(state.base));
+  $('shareUrlInput').value = url;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      $('shareMsg').textContent = '공유 링크를 복사했어요. 생년월일과 시각은 담기지 않아요.';
+      $('shareBox').hidden = true;
+      return;
+    } catch (_) {}
+  }
+  $('shareBox').hidden = false;
+  $('shareUrlInput').focus();
+  $('shareUrlInput').select();
+  let ok = false;
+  try { ok = document.execCommand && document.execCommand('copy'); } catch (_) {}
+  $('shareMsg').textContent = ok
+    ? '공유 링크를 복사했어요. 생년월일과 시각은 담기지 않아요.'
+    : '아래 링크를 길게 눌러 복사해 주세요. 생년월일은 담기지 않아요.';
+}
+
 function init() {
+  readShareParams();
   $('bt').innerHTML = SINJI.map((s, i) => `<option value="${i}">${s.name} · ${s.range}</option>`).join('');
   renderSample();
   $('goInput').onclick = () => { resetForm(); show('scr-input'); };
@@ -327,6 +415,7 @@ function init() {
   $('calLunar').onclick = () => setCal('lunar');
   $('bunknown').onchange = syncUnknown;
   $('birthForm').addEventListener('submit', submit);
+  $('copyLink').onclick = copyShareLink;
   $('again').onclick = () => { resetForm(); show('scr-input'); };
   $('goPlus').onclick = () => show('scr-plus');
   $('plusBack').onclick = () => show('scr-result');
