@@ -300,16 +300,40 @@ function renderResult() {
 }
 
 /* ---------- 공유 카드 그리기 (1080×1350, 생년월일 없음) ---------- */
-function wrapLines(ctx, text, x, y, maxW, lh) {
-  const words = text.split(' ');
-  let line = '', yy = y;
-  for (const w of words) {
+/* 화면(style.css)의 밝은 색과 맞춘 카드 전용 색. el은 목·화·토·금·수 순서로 [바탕, 글자] */
+const CARD = {
+  paper: '#f4eee0', sheet: '#fffdf7', wash: '#f8f2e5', ink: '#24211d', soft: '#474239', muted: '#696054',
+  line: '#ddd3c0', bandInk: '#fbf5e8', ring: '#a79f90',
+  el: [['#2f7653', '#fff'], ['#c03d29', '#fff'], ['#e2a72e', '#24211d'], ['#b9bec5', '#24211d'], ['#264d80', '#fff']],
+  title: 'Hahmlet, "Noto Serif KR", AppleMyungjo, Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
+  text: 'Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif',
+};
+function splitLines(ctx, text, maxW) {
+  const out = [];
+  let line = '';
+  for (const w of text.split(' ')) {
     const t = line ? line + ' ' + w : w;
-    if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, yy); yy += lh; line = w; }
+    if (line && ctx.measureText(t).width > maxW) { out.push(line); line = w; }
     else line = t;
   }
-  if (line) { ctx.fillText(line, x, yy); yy += lh; }
-  return yy;
+  if (line) out.push(line);
+  return out;
+}
+/* 줄 수는 그대로 두고 폭만 좁혀, 마지막 줄에 한 단어만 남지 않게 한다 */
+function balanceLines(ctx, text, maxW) {
+  let best = splitLines(ctx, text, maxW);
+  const fits = ls => ls.every(l => ctx.measureText(l).width <= maxW);
+  for (let w = maxW - 12; w > maxW * 0.5; w -= 12) {
+    const ls = splitLines(ctx, text, w);
+    if (ls.length !== best.length || !fits(ls)) break;
+    best = ls;
+  }
+  return best;
+}
+/* 글꼴마다 폭이 달라, 칸을 넘치면 글자를 조금씩 줄인다 */
+function fitFont(ctx, text, maxW, weight, size, family) {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px ${family}`; s -= 1; } while (s > 18 && ctx.measureText(text).width > maxW);
 }
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -321,61 +345,83 @@ function renderCard(data) {
   const { myStem, me, week, today, dayLabel = '오늘' } = data;
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const g = c.getContext('2d');
-  const INK = '#2b2620', MUTED = '#6f665a', LINE = '#d8cfbd', ACCENT = '#7a4b2a';
-  g.fillStyle = '#f4eee0'; g.fillRect(0, 0, 1080, 1350);
-  g.fillStyle = '#fbf8f0'; g.strokeStyle = LINE; g.lineWidth = 2;
-  roundRect(g, 36, 36, 1008, 1278, 28); g.fill(); g.stroke();
+  const C = CARD, L = 60, W = 960, R = L + W; // 달력 종이의 왼쪽·폭·오른쪽
+  const box = (x, y, w, h, fill) => { g.fillStyle = fill; g.fillRect(x, y, w, h); };
+  const text = (t, x, y, fill, align = 'left') => { g.fillStyle = fill; g.textAlign = align; g.fillText(t, x, y); };
+  const dot = (x, y, r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  g.textBaseline = 'alphabetic';
 
-  g.fillStyle = INK; g.textBaseline = 'alphabetic';
-  g.font = '44px Jua, Pretendard, sans-serif'; g.fillText('이번 주 오행 달력', 92, 132);
-  g.font = '26px Pretendard, sans-serif'; g.fillStyle = MUTED; g.textAlign = 'right';
-  g.fillText(`${fmtShort(week[0].date)} – ${fmtShort(week[6].date)}`, 988, 128); g.textAlign = 'left';
-
-  g.strokeStyle = LINE; g.beginPath(); g.moveTo(92, 168); g.lineTo(988, 168); g.stroke();
-
-  /* 나 */
-  g.fillStyle = EL_INFO[me].color; g.beginPath(); g.arc(108, 246, 16, 0, Math.PI * 2); g.fill();
-  g.fillStyle = INK; g.font = '58px Jua, Pretendard, sans-serif';
-  g.fillText(`나는 ${EL_INFO[me].name}(${S.EL_H[me]}) 일간 · ${S.STEM[myStem]}`, 140, 264);
-
-  /* 오늘 상자 */
-  g.fillStyle = '#fffdf7'; g.strokeStyle = LINE; roundRect(g, 92, 320, 896, 330, 22); g.fill(); g.stroke();
-  g.fillStyle = ACCENT; g.fillRect(92, 320, 8, 330);
-  g.fillStyle = MUTED; g.font = '28px Pretendard, sans-serif';
-  g.fillText(`${dayLabel === '오늘' ? '오늘의 결' : '월요일 기준'} · ${today.rel} — ${today.kw}`, 132, 392);
-  g.fillStyle = INK; g.font = '44px Pretendard, sans-serif';
-  wrapLines(g, today.line, 132, 470, 800, 62);
-
-  /* 7일 점 */
-  const xs = Array.from({ length: 7 }, (_, i) => 92 + i * 128 + 48);
-  week.forEach((w, i) => {
-    const x = xs[i], y = 760;
-    g.fillStyle = EL_INFO[w.el].color; g.beginPath(); g.arc(x, y, w.isToday ? 30 : 22, 0, Math.PI * 2); g.fill();
-    if (w.isToday) { g.strokeStyle = ACCENT; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 42, 0, Math.PI * 2); g.stroke(); }
-    g.fillStyle = w.isToday ? INK : MUTED; g.font = `${w.isToday ? '600 ' : ''}28px Pretendard, sans-serif`;
-    g.textAlign = 'center'; g.fillText(`${WD[w.date.getDay()]}`, x, 842);
-    g.font = '22px Pretendard, sans-serif'; g.fillStyle = MUTED; g.fillText(`${w.date.getDate()}`, x, 878);
-    g.textAlign = 'left';
+  /* 바탕과 겹쳐 놓인 달력 종이 */
+  box(0, 0, 1080, 1350, C.paper);
+  g.strokeStyle = C.line; g.lineWidth = 2;
+  [[16, 24], [8, 12], [0, 0]].forEach(([inset, down]) => {
+    g.fillStyle = C.sheet; roundRect(g, L + inset, 66 + down, W - inset * 2, 1212, 14); g.fill(); g.stroke();
   });
 
-  /* 칩 */
-  const chips = [`${dayLabel} 산책 방향 · ${EL_INFO[today.dir].dir}`, `어울리는 시간 · ${EL_INFO[today.dir].hour}`];
-  let cx = 92, cy = 940;
-  g.font = '30px Pretendard, sans-serif';
-  chips.forEach(t => {
-    const w = g.measureText(t).width + 56;
-    if (cx + w > 988) { cx = 92; cy += 76; }
-    g.fillStyle = '#fffdf7'; g.strokeStyle = LINE; roundRect(g, cx, cy, w, 60, 30); g.fill(); g.stroke();
-    g.fillStyle = INK; g.fillText(t, cx + 28, cy + 40);
-    cx += w + 16;
+  /* 머리띠와 스프링 일곱 쌍 */
+  g.save(); roundRect(g, L, 66, W, 1212, 14); g.clip(); box(L, 66, W, 116, C.ink); g.restore();
+  for (let i = 0; i < 7; i++) {
+    const x = L + 20 + (i + 0.5) * ((W - 40) / 7);
+    box(x - 10, 44, 6, 42, C.ring); box(x + 4, 44, 6, 42, C.ring);
+  }
+  g.font = `700 46px ${C.title}`; text('이번 주 오행 달력', L + 48, 145, C.bandInk);
+  g.font = `600 32px ${C.text}`; text(`${fmtShort(week[0].date)} – ${fmtShort(week[6].date)}`, R - 48, 143, C.bandInk, 'right');
+
+  /* 나 */
+  const mine = `나는 ${EL_INFO[me].name}(${S.EL_H[me]}) 일간 · ${S.STEM[myStem]}`;
+  dot(L + 66, 238, 18, C.el[me][0]);
+  fitFont(g, mine, W - 150, 700, 44, C.text); text(mine, L + 100, 254, C.ink);
+
+  /* 오늘: 그날 오행 색으로 옅게 물든 칸 */
+  const [tc, tcInk] = C.el[today.el];
+  const top = 294, H = 384;
+  g.globalAlpha = 0.13; box(L + 1, top, W - 2, H, tc); g.globalAlpha = 1;
+  box(L + 1, top, 28, H, tc);
+  const tag = dayLabel === '오늘' ? '오늘' : '월요일 기준';
+  g.font = `700 30px ${C.text}`;
+  const tagW = g.measureText(tag).width + 36;
+  g.fillStyle = C.ink; roundRect(g, L + 66, top + 48, tagW, 50, 8); g.fill();
+  text(tag, L + 84, top + 84, C.bandInk);
+  g.font = `700 148px ${C.title}`; text(String(today.date.getDate()), L + 60, top + 238, C.ink);
+  g.font = `500 34px ${C.text}`; text(`${WD[today.date.getDay()]}요일`, L + 68, top + 298, C.ink);
+
+  const bx = L + 300, bw = R - 48 - bx;
+  dot(R - 84, top + 92, 42, tc);
+  g.font = `700 40px ${C.text}`; text(EL_INFO[today.el].name, R - 84, top + 107, tcInk, 'center');
+  g.font = `500 34px ${C.text}`; text(today.rel, bx, top + 84, C.ink);
+  fitFont(g, today.kw, bw - 110, 700, 56, C.text); text(today.kw, bx, top + 150, C.ink);
+  let size = 44, lines;
+  do { g.font = `400 ${size}px ${C.text}`; lines = balanceLines(g, today.line, bw); size -= 2; } while (lines.length > 3 && size > 30);
+  lines.forEach((t, i) => text(t, bx, top + 226 + i * 62, C.ink));
+
+  /* 이번 주의 색동 */
+  const wy = top + H, cw = W / 7;
+  week.forEach((w, i) => {
+    const x0 = Math.round(L + i * cw), x1 = Math.round(L + (i + 1) * cw), mid = (x0 + x1) / 2;
+    const [bg, ink] = C.el[w.el];
+    box(x0, wy, x1 - x0, 132, bg);
+    g.font = `700 46px ${C.text}`; text(EL_INFO[w.el].name, mid, wy + 83, ink, 'center');
+    if (w.isToday) { g.fillStyle = C.ink; roundRect(g, x0 + 12, wy + 148, x1 - x0 - 24, 104, 10); g.fill(); }
+    g.font = `700 42px ${C.title}`; text(String(w.date.getDate()), mid, wy + 196, w.isToday ? C.bandInk : C.ink, 'center');
+    g.font = `500 26px ${C.text}`; text(`${WD[w.date.getDay()]}요일`, mid, wy + 234, w.isToday ? C.bandInk : C.muted, 'center');
+  });
+
+  /* 산책 방향·시간 */
+  const cy = wy + 268;
+  box(L + 1, cy, W - 2, 132, C.wash); box(L + 1, cy, W - 2, 2, C.line); box(L + 1, cy + 130, W - 2, 2, C.line);
+  box(L + W / 2 - 1, cy + 28, 2, 76, C.line);
+  [[`${dayLabel} 산책 방향`, EL_INFO[today.dir].dir], ['어울리는 시간', EL_INFO[today.dir].hour]].forEach(([k, v], i) => {
+    const x = L + 48 + i * (W / 2 - 4);
+    g.font = `500 28px ${C.text}`; text(k, x, cy + 52, C.muted);
+    fitFont(g, v, W / 2 - 84, 700, 40, C.text); text(v, x, cy + 102, C.ink);
   });
 
   /* 아래 */
-  g.fillStyle = ACCENT; g.font = '40px Jua, Pretendard, sans-serif';
-  g.fillText('너의 이번 주는? 생년월일만 넣으면 한 장.', 92, 1120);
-  g.fillStyle = '#5c5347'; g.font = '26px Pretendard, sans-serif';
-  g.fillText('재미로 보는 참고용 · 결과 보장 아님 · AI 도움으로 쓴 문장', 92, 1180);
-  g.fillText('입력한 생년월일은 기기 안에서만 계산해요', 92, 1222);
+  const invite = '너의 이번 주는? 생년월일만 넣으면 한 장.';
+  fitFont(g, invite, W - 96, 700, 42, C.title); text(invite, L + 48, cy + 200, C.ink);
+  [['재미로 보는 참고용 · 결과 보장 아님 · AI 도움으로 쓴 문장', 250], ['입력한 생년월일은 기기 안에서만 계산해요', 292]].forEach(([t, dy]) => {
+    fitFont(g, t, W - 96, 400, 28, C.text); text(t, L + 48, cy + dy, C.muted);
+  });
 
   const url = c.toDataURL('image/png');
   $('cardImg').src = url;
