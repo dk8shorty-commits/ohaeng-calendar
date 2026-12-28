@@ -956,9 +956,13 @@ function renderDaeun(sex) {
       <text x="${padL - 6}" y="${(yOf(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="${textMut}">${label}</text>`;
   }).join('');
 
-  const divSvg = items.map(it => {
+  // X축 간지 라벨: 오른쪽 끝이 잘린 짧은 구간(예: 만 89→90세)이 앞 라벨과 붙지 않도록
+  // 오른쪽부터 두 글자 폭(≈17) + 최소 여백(9.5) 중심 간격을 지켜 왼쪽으로 밀어 배치
+  const gzCx = items.map(it => Math.max(padL + 9.5, Math.min(W - 4 - 9.5, xOf((it.startAge + it.visEnd) / 2))));
+  for (let i = gzCx.length - 2; i >= 0; i--) gzCx[i] = Math.min(gzCx[i], gzCx[i + 1] - 26.5);
+  const divSvg = items.map((it, i) => {
     const x1 = xOf(it.startAge).toFixed(1);
-    const xm = xOf((it.startAge + it.visEnd) / 2).toFixed(1);
+    const xm = gzCx[i].toFixed(1);
     const isNow = cur && cur.idx === it.idx;
     return `<line x1="${x1}" y1="${padT}" x2="${x1}" y2="${padT + pH}" stroke="${gridCol}" stroke-width="1"/>
       <text x="${xm}" y="${padT + pH + 13}" text-anchor="middle" font-size="8.5" font-weight="${isNow ? '700' : '500'}" fill="${isNow ? strokeMain : textInk}">${it.gz}</text>
@@ -1055,11 +1059,16 @@ function renderDaeunShareCard(info) {
     ctx.fillText(label, gx - 18, yy + 8);
   }
 
-  // 세로 경계선 + 라벨
+  // 세로 경계선 + 라벨 (오른쪽 끝 잘린 짧은 구간 라벨이 앞 라벨과 붙지 않도록 최소 간격 확보)
   ctx.textAlign = 'center';
-  for (const it of items) {
+  ctx.font = `700 22px ${CARD.text}`;
+  const gzHalfW = ctx.measureText('기해').width / 2;
+  const gzCx = items.map(it => Math.max(gx + gzHalfW, Math.min(gx + gw + 20 - gzHalfW, xOf((it.startAge + it.visEnd) / 2))));
+  for (let i = gzCx.length - 2; i >= 0; i--) gzCx[i] = Math.min(gzCx[i], gzCx[i + 1] - (gzHalfW * 2 + 24));
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
     const x1 = xOf(it.startAge);
-    const xm = xOf((it.startAge + it.visEnd) / 2);
+    const xm = gzCx[i];
     ctx.strokeStyle = '#ebe4d6'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x1, gy); ctx.lineTo(x1, gy + gh); ctx.stroke();
     const isNow = cur && cur.idx === it.idx;
