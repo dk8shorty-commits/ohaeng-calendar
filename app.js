@@ -284,9 +284,10 @@ function renderResult() {
     </li>`).join('');
 
   const today = week.find(w => w.isToday) || week[0];
+  const dayLabel = hasToday ? '오늘' : '월요일';
   const dEl = today.dir;
   $('todayChips').innerHTML =
-    `<span class="chip">오늘 산책 방향 · <b>${EL_INFO[dEl].dir}</b></span>` +
+    `<span class="chip">${dayLabel} 산책 방향 · <b>${EL_INFO[dEl].dir}</b></span>` +
     `<span class="chip">어울리는 시간 · <b>${EL_INFO[dEl].hour}</b></span>`;
 
   $('rNote').textContent = b.unknown
@@ -295,7 +296,7 @@ function renderResult() {
   $('rBasis').textContent = '시각은 시진(2시간) 가운데 시각으로 계산했어요. 절기와 음력은 천문 계산으로, 일주는 자정에 바뀌는 기준(야자시)으로 계산해요. 일간과 그날 천간의 관계만 본 가벼운 달력이에요.';
   $('rNotice').textContent = NOTICE;
 
-  renderCard({ b, r, myStem, me, week, today });
+  renderCard({ b, r, myStem, me, week, today, dayLabel });
 }
 
 /* ---------- 공유 카드 그리기 (1080×1350, 생년월일 없음) ---------- */
@@ -317,7 +318,7 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function renderCard(data) {
-  const { myStem, me, week, today } = data;
+  const { myStem, me, week, today, dayLabel = '오늘' } = data;
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const g = c.getContext('2d');
   const INK = '#2b2620', MUTED = '#6f665a', LINE = '#d8cfbd', ACCENT = '#7a4b2a';
@@ -341,7 +342,7 @@ function renderCard(data) {
   g.fillStyle = '#fffdf7'; g.strokeStyle = LINE; roundRect(g, 92, 320, 896, 330, 22); g.fill(); g.stroke();
   g.fillStyle = ACCENT; g.fillRect(92, 320, 8, 330);
   g.fillStyle = MUTED; g.font = '28px Pretendard, sans-serif';
-  g.fillText(`오늘의 결 · ${today.rel} — ${today.kw}`, 132, 392);
+  g.fillText(`${dayLabel === '오늘' ? '오늘의 결' : '월요일 기준'} · ${today.rel} — ${today.kw}`, 132, 392);
   g.fillStyle = INK; g.font = '44px Pretendard, sans-serif';
   wrapLines(g, today.line, 132, 470, 800, 62);
 
@@ -358,7 +359,7 @@ function renderCard(data) {
   });
 
   /* 칩 */
-  const chips = [`오늘 산책 방향 · ${EL_INFO[today.dir].dir}`, `어울리는 시간 · ${EL_INFO[today.dir].hour}`];
+  const chips = [`${dayLabel} 산책 방향 · ${EL_INFO[today.dir].dir}`, `어울리는 시간 · ${EL_INFO[today.dir].hour}`];
   let cx = 92, cy = 940;
   g.font = '30px Pretendard, sans-serif';
   chips.forEach(t => {
@@ -396,10 +397,13 @@ async function copyShareLink() {
     } catch (_) {}
   }
   $('shareBox').hidden = false;
-  $('shareUrlInput').focus();
-  $('shareUrlInput').select();
+  const inp = $('shareUrlInput');
+  inp.focus();
+  inp.setSelectionRange(0, inp.value.length);
   let ok = false;
   try { ok = document.execCommand && document.execCommand('copy'); } catch (_) {}
+  inp.setSelectionRange(0, 0);
+  inp.scrollLeft = 0;
   $('shareMsg').textContent = ok
     ? '공유 링크를 복사했어요. 생년월일과 시각은 담기지 않아요.'
     : '아래 링크를 길게 눌러 복사해 주세요. 생년월일은 담기지 않아요.';

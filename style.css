@@ -118,7 +118,7 @@ details.manseryeok summary { min-height: 44px; display: flex; align-items: cente
 .share-msg { text-align: center; min-height: 0; }
 .share-msg:empty { display: none; }
 .share-box input {
-  width: 100%; min-height: 44px; font: inherit; font-size: 13px; padding: 8px 12px;
+  width: 100%; min-height: 44px; font: inherit; font-size: 11.5px; padding: 8px 9px;
   color: var(--muted); background: var(--sheet); border: 1px solid var(--line); border-radius: 10px;
 }
 .naverlink { display: block; text-align: center; margin-top: 6px; }
