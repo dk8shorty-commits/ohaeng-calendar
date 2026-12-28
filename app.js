@@ -675,6 +675,21 @@ function renderMonthPageInto(container, y, m, myStem, opts) {
   if (ctaBtn) ctaBtn.addEventListener('click', () => switchTab('year'));
 }
 
+/* ---------- 경계 출생 참고 안내 (절기·시진 경계 근처일 때만) ---------- */
+/* saju.js: term.risky = 절기 경계 30분 이내(시각 모름이면 24시간 이내), hourEdgeMin = 시진 경계까지 남은 분(0~60) */
+const HOUR_EDGE_MIN = 15;
+function buildEdgeNote(r) {
+  const termNear = !!(r.term && r.term.risky);
+  const hourNear = r.hourEdgeMin != null && r.hourEdgeMin <= HOUR_EDGE_MIN;
+  if (!termNear && !hourNear) return '';
+  const unknown = !!(state && state.b && state.b.unknown);
+  if (termNear && hourNear) return '절기와 시진 경계에 가까운 시각이에요. 실제 출생 시각이 몇 분 다르면 월주·시주가 달라질 수 있어 참고용으로 봐 주세요.';
+  if (termNear) return unknown
+    ? '절기 경계에 가까운 날이에요. 실제 출생 시각이 몇 시간 다르면 월주가 달라질 수 있어 참고용으로 봐 주세요.'
+    : '절기 경계에 가까운 시각이에요. 실제 출생 시각이 몇 분 다르면 월주가 달라질 수 있어 참고용으로 봐 주세요.';
+  return '시진 경계에 가까운 시각이에요. 실제 출생 시각이 몇 분 다르면 시주가 달라질 수 있어 참고용으로 봐 주세요.';
+}
+
 /* ---------- 결과 전체 렌더 ---------- */
 function renderResult() {
   const { b, r, myStem, me, base } = state;
@@ -719,6 +734,14 @@ function renderResult() {
       `<li><b>잘 살릴 때</b>${prof.strength}</li>` +
       `<li><b>쉬어 갈 때</b>${prof.pause}</li>` +
     `</ul>`;
+
+  /* 경계 출생 참고 안내: 오늘(원국) 탭과 대운 탭에 같은 문구를 넣고, 경계가 아니면 숨긴다 */
+  const edgeMsg = buildEdgeNote(r);
+  ['edgeNoteToday', 'edgeNoteDaeun'].forEach(id => {
+    const el = $(id);
+    el.textContent = edgeMsg;
+    el.hidden = !edgeMsg;
+  });
 
   /* 이번 주 목록 */
   $('weekDays').innerHTML = week.map(w => `
