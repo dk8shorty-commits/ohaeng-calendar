@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이번 주 오행 달력</title>
+<meta name="description" content="생년월일만 넣으면 이번 주 7일의 일진과 내 일간의 관계를 한 줄씩 보여드려요. 입력한 생년월일은 이 기기에서만 계산해요.">
+<meta property="og:title" content="이번 주 오행 달력">
+<meta property="og:description" content="생년월일만 넣으면 이번 주 7일의 일진과 내 일간의 관계를 한 줄씩. 입력한 생년월일은 이 기기에서만 계산해요.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f4eee0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- ① 첫 화면 -->
+  <section id="scr-home" class="scr">
+    <header class="head">
+      <h1>이번 주 오행 달력</h1>
+      <p class="lede">생년월일만 넣으면, 이번 주 7일의 일진과 내 일간의 관계를 한 줄씩 보여드려요.</p>
+    </header>
+
+    <div class="sheet sample" aria-label="예시 달력">
+      <div class="sheet-top">
+        <span class="range">예시 · 이번 주 7일</span>
+        <span class="badge">예시</span>
+      </div>
+      <ul class="days" id="sampleDays"></ul>
+    </div>
+
+    <div class="stack" style="margin-top:16px">
+      <button class="primary" id="goInput">내 이번 주 보기</button>
+      <p class="fine">입력한 생년월일은 이 기기에서만 계산하고 저장·전송하지 않아요.</p>
+    </div>
+  </section>
+
+  <!-- ② 입력 -->
+  <section id="scr-input" class="scr" hidden>
+    <header class="head">
+      <h2>태어난 날을 넣어 주세요</h2>
+    </header>
+    <form id="birthForm" novalidate>
+      <div class="field">
+        <span class="flabel">달력</span>
+        <div class="seg" role="group" aria-label="양력 또는 음력">
+          <button type="button" id="calSolar" aria-pressed="true">양력</button>
+          <button type="button" id="calLunar" aria-pressed="false">음력</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="by">생년월일</label>
+        <div class="date-row">
+          <input id="by" type="number" inputmode="numeric" placeholder="년 1991" min="1900" max="2100" aria-label="태어난 해">
+          <input id="bm" type="number" inputmode="numeric" placeholder="월" min="1" max="12" aria-label="태어난 달">
+          <input id="bd" type="number" inputmode="numeric" placeholder="일" min="1" max="31" aria-label="태어난 날">
+        </div>
+        <label class="check dim" id="leapRow" hidden><input type="checkbox" id="bleap"> 윤달이에요</label>
+      </div>
+
+      <div class="field">
+        <label for="bt">태어난 시각 · 시진 (선택)</label>
+        <select id="bt" aria-label="태어난 시각 시진"></select>
+        <label class="check"><input type="checkbox" id="bunknown" checked> 시각을 몰라요</label>
+      </div>
+
+      <div class="field">
+        <label class="check"><input type="checkbox" id="bage"> 만 14세 이상이에요</label>
+      </div>
+
+      <p class="err" id="formErr" role="alert"></p>
+      <div class="stack">
+        <button class="primary" type="submit">이번 주 보기</button>
+        <button class="linkbtn" type="button" id="backHome">처음으로</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ③ 결과 -->
+  <section id="scr-result" class="scr" hidden>
+    <header class="head">
+      <h2 id="rTitle">이번 주 내 기운</h2>
+      <div class="me" id="meRow"></div>
+    </header>
+
+    <div class="sheet">
+      <div class="sheet-top">
+        <span class="range" id="rRange"></span>
+        <span class="badge today" id="rTodayBadge">오늘</span>
+      </div>
+      <ul class="days" id="weekDays"></ul>
+      <div class="chips" id="todayChips"></div>
+      <p class="note" id="rNote"></p>
+      <details class="manseryeok">
+        <summary>만세력 기준 보기</summary>
+        <p id="rBasis"></p>
+      </details>
+    </div>
+
+    <div class="cardwrap" id="cardWrap" hidden>
+      <img id="cardImg" alt="이번 주 오행 달력 공유 카드">
+      <div class="stack" style="margin-top:10px">
+        <a class="primary" id="saveCard" download="이번주-오행-달력.png" href="#">카드 이미지 저장·보내기</a>
+      </div>
+    </div>
+
+    <div class="stack" style="margin-top:16px">
+      <button class="secondary" id="goPlus">1년으로 보기 · 2027 동네·기운 달력 (예정)</button>
+      <button class="linkbtn" id="again">다른 날로 다시 보기</button>
+    </div>
+
+    <p class="fine" style="margin-top:14px" id="rNotice"></p>
+  </section>
+
+  <!-- ④ 유료 안내 -->
+  <section id="scr-plus" class="scr" hidden>
+    <header class="head">
+      <h2>나의 2027 동네·기운 달력</h2>
+      <p class="lede" style="margin-top:6px">한 해 열두 달을 이번 주 달력과 같은 방식으로 넘겨 보는 리포트예요.</p>
+    </header>
+
+    <div class="sheet">
+      <p class="price">9,900원 <span class="fine">(예정)</span></p>
+      <ul class="toc">
+        <li>열두 달 기운 흐름과 달마다 한 줄</li>
+        <li>달마다 어울리는 방향과 쉬어 갈 날</li>
+        <li>내가 고른 동네 기준 방향 지도</li>
+        <li>인쇄용 12쪽</li>
+      </ul>
+      <div class="samplepage">
+        <b>맛보기 1쪽 · 2027년 2월</b>
+        설이 든 달이에요. 기운이 바깥으로 도는 주에는 새 계획을 세우기보다<br>정리와 약속을 차분히 챙겨 보세요.
+      </div>
+      <p class="note">아직 판매 전이에요. 결제는 없고, 아래 버튼은 만들지 정하는 데만 써요. 연락처는 받지 않아요.</p>
+    </div>
+
+    <div class="stack" style="margin-top:16px">
+      <button class="choice" id="wouldBuy">9,900원이면 살 의향이 있어요</button>
+      <button class="choice" id="tooPricey">가격이 높아요</button>
+      <button class="linkbtn" id="plusBack">이번 주 달력으로 돌아가기</button>
+    </div>
+  </section>
+
+  <!-- ⑤ 누른 뒤 -->
+  <section id="scr-thanks" class="scr" hidden>
+    <header class="head">
+      <h2>고마워요</h2>
+    </header>
+    <div class="sheet">
+      <p>아직 만들기 전이에요. 누르신 횟수만 참고해서 제작 여부를 정해요. 연락처는 받지 않아요.</p>
+      <p class="note">재미로 보는 참고용이며 결과를 보장하지 않아요.</p>
+    </div>
+    <div class="stack" style="margin-top:16px">
+      <button class="secondary" id="thanksBack">이번 주 달력으로 돌아가기</button>
+    </div>
+  </section>
+
+  <!-- 만 14세 미만 안내 -->
+  <section id="scr-minor" class="scr" hidden>
+    <header class="head">
+      <h2>만 14세 이상만 이용할 수 있어요</h2>
+    </header>
+    <div class="sheet">
+      <p>이 달력은 만 14세 이상부터 볼 수 있어요. 아쉽지만 여기서 멈춰요.</p>
+    </div>
+    <div class="stack" style="margin-top:14px">
+      <button class="secondary" id="minorBack">처음으로</button>
+    </div>
+  </section>
+
+</main>
+<script src="saju.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
