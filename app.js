@@ -924,13 +924,13 @@ function renderDaeun(sex) {
     $('daeunNowLine').innerHTML = `<strong>만 ${nowAge}세</strong> · 현재 제공 범위(9개 대운 · 만 ${maxAge}세까지) 이후 구간이에요 <span class="daeun-dir">(${dirLabel})</span>`;
   } else if (cur) {
     const nth = nowAge - cur.startAge + 1;
-    $('daeunNowLine').innerHTML = `<span>지금 · <strong>만 ${nowAge}세</strong></span><span>· ${cur.gz}(${cur.gzH}) 대운 ${nth}년차</span><span>· ${cur.band}</span><span class="daeun-dir">(${dirLabel})</span>`;
+    $('daeunNowLine').innerHTML = `<span>지금 · <strong>만 ${nowAge}세</strong> · ${cur.gz}(${cur.gzH}) 대운 ${nth}년차</span><span style="flex-basis:100%">${cur.band} <span class="daeun-dir">(${dirLabel})</span></span>`;
   } else {
-    $('daeunNowLine').innerHTML = `<span>지금 · <strong>만 ${nowAge}세</strong></span><span>· 대운 시작 전(만 ${info.start}세 시작)</span><span class="daeun-dir">(${dirLabel})</span>`;
+    $('daeunNowLine').innerHTML = `<span>지금 · <strong>만 ${nowAge}세</strong></span><span>대운 시작 전(만 ${info.start}세 시작) <span class="daeun-dir">(${dirLabel})</span></span>`;
   }
 
   const W = 360, H = 232;
-  const padL = 62, padR = 14, padT = 26, padB = 42;
+  const padL = 74, padR = 14, padT = 26, padB = 42;
   const pW = W - padL - padR, pH = H - padT - padB;
   const xOf = age => padL + (Math.max(0, Math.min(maxAge, age)) / maxAge) * pW;
   const yOf = val => padT + ((100 - val) / 100) * pH;
