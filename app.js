@@ -157,9 +157,9 @@ const COPY = {
   },
   product_pitch: {
     'title': '나의 2027 열두 달 달력',
-    'subtitle': '매달 \'이번 달은 힘 줄지 쉬어 갈지\' 찾아보던 번거로움, 한 권으로 끝내려고 묶었어요.',
-    'price_label': '4,900원 (예정)',
-    'volume_label': '32쪽 · 해설 100개',
+    'subtitle': '사주 대운과 베딕 대운을 나란히 놓고, 2027년 열두 달을 내 속도에 맞게 쓰는 달력이에요.',
+    'price_label': '5,900원 (예정)',
+    'volume_label': '36쪽 · 구성 예정',
     'toc': [
       '내 일간 읽는 법 (2쪽)',
       '2027년 열두 달 한눈에 (1쪽)',
@@ -167,10 +167,13 @@ const COPY = {
       '스물네 절기 작은 루틴 (1쪽)',
       '오행별 동네 산책 방향 (1쪽)',
       '한 해 돌아보기 기록장 (1쪽)',
+      '베딕 비므쇼타리 대운표 (1쪽 · 준비 중)',
+      '사주·베딕 대운 교차 비교 그래프 (1쪽 · 준비 중)',
+      '대운 전환기 리듬·실천 루틴 (2쪽 · 준비 중)',
     ],
     'reasons': [
-      '한 달에 두 쪽씩, 달력과 해설을 나란히 둬서 바로 넘겨 볼 수 있어요.',
-      '생년월일·연락처를 보내지 않고 내 일간 편만 고르면 돼요.',
+      '두 전통(사주·베딕)이 같은 시기를 어떻게 다르게 부르는지 나란히 살펴볼 수 있어요.',
+      '한 달에 두 쪽씩 달력과 해설을 둬서, 매달 찾아보지 않고 바로 넘겨 볼 수 있어요.',
     ],
   },
 };
@@ -187,6 +190,7 @@ let incomingSrc = '';
 let inHistoryPop = false;
 let lastNavKey = '';
 let janExpanded = false;
+let daeunSex = null; // 메모리 전용 ('male' | 'female' | null) — 저장·전송 없음
 
 function isSandboxedNullOrigin() {
   try { return window.origin === 'null' || window.location.origin === 'null'; }
@@ -468,6 +472,8 @@ function syncUnknown() {
 function clearState() {
   state = null;
   janExpanded = false;
+  daeunSex = null;
+  clearDaeunUI();
   $('cardImg').removeAttribute('src');
   $('saveCard').setAttribute('href', '#');
   $('cardWrap').hidden = true;
@@ -828,6 +834,308 @@ function renderResult() {
   $('rNotice').textContent = NOTICE;
 
   renderCard({ b, r, myStem, me, week, today, dayLabel });
+  if (daeunSex) renderDaeun(daeunSex); else clearDaeunUI();
+}
+
+/* ---------- 평생 사주 대운 흐름 (상징 그래프 · 만 나이 · 비자극 단일 색조) ---------- */
+function calcFullAge(b, today) {
+  let age = today.getFullYear() - b.sy;
+  const mDiff = (today.getMonth() + 1) - b.sm;
+  if (mDiff < 0 || (mDiff === 0 && today.getDate() < b.sd)) age -= 1;
+  return Math.max(0, age);
+}
+function daeunElScore(el, useEl, supEl, giEl) {
+  if (el === useEl) return 100;
+  if (el === supEl) return 75;
+  if (el === giEl) return 20;
+  return 50;
+}
+function daeunBand(val) {
+  if (val >= 75) return '확장·전성';
+  if (val >= 58) return '상승·기회';
+  if (val >= 42) return '보통·준비';
+  return '정리·숨고르기';
+}
+function clearDaeunUI() {
+  $('daeunPickWrap').hidden = false;
+  $('daeunResultWrap').hidden = true;
+  $('daeunSvgWrap').innerHTML = '';
+  $('daeunPills').innerHTML = '';
+  $('daeunNowLine').innerHTML = '';
+  $('daeunCardImg').removeAttribute('src');
+  $('saveDaeunCard').setAttribute('href', '#');
+  $('daeunCardWrap').hidden = true;
+}
+function buildDaeunData(sex) {
+  if (!state) return null;
+  const { r, b } = state;
+  const male = (sex === 'male');
+  const d = S.daeun(r, male, r.utc);
+  const useEl = r.use;
+  const supEl = r.sup;
+  const giEl = (r.use + 3) % 5; // 용신을 극하는 오행(忌神)
+  const MAX_AGE = 90;
+  const today = new Date();
+  const nowAge = calcFullAge(b, today);
+  const birthYear = b.sy;
+  const items = d.list.map((it, idx) => {
+    const startAge = it.age;
+    const endAge = startAge + 9;
+    const sEl = S.STEM_E[it.s];
+    const bEl = S.BR_E[it.b];
+    const raw = 0.4 * daeunElScore(sEl, useEl, supEl, giEl) + 0.6 * daeunElScore(bEl, useEl, supEl, giEl);
+    const y = Math.round(Math.max(18, Math.min(88, raw)));
+    const gz = S.STEM[it.s] + S.BR[it.b];
+    const gzH = S.STEM_H[it.s] + S.BR_H[it.b];
+    const band = daeunBand(y);
+    const visEnd = Math.min(MAX_AGE, endAge + 1);
+    return { idx, startAge, endAge, visEnd, startYear: birthYear + startAge, endYear: birthYear + endAge, gz, gzH, sEl, bEl, raw: Math.round(raw), y, band };
+  }).filter(it => it.startAge < MAX_AGE);
+  const cur = items.find(it => nowAge >= it.startAge && nowAge <= it.endAge) || null;
+  return { fwd: d.fwd, start: d.start, nowAge, birthYear, maxAge: MAX_AGE, items, cur, useEl, supEl, giEl };
+}
+function buildDaeunPath(items, xOf, yOf) {
+  if (!items.length) return '';
+  let path = `M ${xOf(items[0].startAge).toFixed(1)} ${yOf(items[0].y).toFixed(1)}`;
+  for (let i = 0; i < items.length; i++) {
+    const cur = items[i];
+    const next = items[i + 1];
+    const segEnd = next ? Math.max(cur.startAge + 1, next.startAge - 1) : cur.visEnd;
+    path += ` L ${xOf(segEnd).toFixed(1)} ${yOf(cur.y).toFixed(1)}`;
+    if (next) {
+      const midStart = segEnd;
+      const midEnd = Math.min(next.visEnd, next.startAge + 1);
+      const cx = (xOf(midStart) + xOf(midEnd)) / 2;
+      path += ` C ${cx.toFixed(1)} ${yOf(cur.y).toFixed(1)}, ${cx.toFixed(1)} ${yOf(next.y).toFixed(1)}, ${xOf(midEnd).toFixed(1)} ${yOf(next.y).toFixed(1)}`;
+    }
+  }
+  return path;
+}
+function renderDaeun(sex) {
+  daeunSex = sex;
+  const info = buildDaeunData(sex);
+  if (!info) return;
+  $('daeunPickWrap').hidden = true;
+  $('daeunResultWrap').hidden = false;
+
+  const { fwd, nowAge, maxAge, items, cur } = info;
+  const dirLabel = fwd ? '순행' : '역행';
+  if (nowAge > maxAge) {
+    $('daeunNowLine').innerHTML = `<strong>만 ${nowAge}세</strong> · 현재 제공 범위(9개 대운 · 만 ${maxAge}세까지) 이후 구간이에요 <span class="daeun-dir">(${dirLabel})</span>`;
+  } else if (cur) {
+    const nth = nowAge - cur.startAge + 1;
+    $('daeunNowLine').innerHTML = `<span>지금 · <strong>만 ${nowAge}세</strong></span><span>· ${cur.gz}(${cur.gzH}) 대운 ${nth}년차</span><span>· ${cur.band}</span><span class="daeun-dir">(${dirLabel})</span>`;
+  } else {
+    $('daeunNowLine').innerHTML = `<span>지금 · <strong>만 ${nowAge}세</strong></span><span>· 대운 시작 전(만 ${info.start}세 시작)</span><span class="daeun-dir">(${dirLabel})</span>`;
+  }
+
+  const W = 360, H = 232;
+  const padL = 62, padR = 14, padT = 26, padB = 42;
+  const pW = W - padL - padR, pH = H - padT - padB;
+  const xOf = age => padL + (Math.max(0, Math.min(maxAge, age)) / maxAge) * pW;
+  const yOf = val => padT + ((100 - val) / 100) * pH;
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const strokeMain = dark ? '#D9B46A' : '#1B2745';
+  const fillSoft = dark ? 'rgba(217, 180, 106, 0.14)' : 'rgba(27, 39, 69, 0.08)';
+  const gridCol = dark ? 'rgba(246, 235, 207, 0.16)' : '#e6dfd1';
+  const textMut = dark ? '#c2baa9' : '#696054';
+  const textInk = dark ? '#f6ebcf' : '#24211d';
+  const preFill = dark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(36, 33, 29, 0.06)';
+  const bands = [[82, '확장·전성'], [66, '상승·기회'], [50, '보통·준비'], [30, '정리·숨고르기']];
+
+  const firstStart = items.length ? items[0].startAge : 0;
+  const preW = Math.max(0, xOf(firstStart) - padL);
+  const linePath = buildDaeunPath(items, xOf, yOf);
+  const areaPath = items.length
+    ? `${linePath} L ${xOf(items[items.length - 1].visEnd).toFixed(1)} ${(padT + pH).toFixed(1)} L ${xOf(items[0].startAge).toFixed(1)} ${(padT + pH).toFixed(1)} Z`
+    : '';
+
+  const gridSvg = bands.map(([v, label]) => {
+    const yy = yOf(v).toFixed(1);
+    return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="${gridCol}" stroke-dasharray="2 3"/>
+      <text x="${padL - 6}" y="${(yOf(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="${textMut}">${label}</text>`;
+  }).join('');
+
+  const divSvg = items.map(it => {
+    const x1 = xOf(it.startAge).toFixed(1);
+    const xm = xOf((it.startAge + it.visEnd) / 2).toFixed(1);
+    const isNow = cur && cur.idx === it.idx;
+    return `<line x1="${x1}" y1="${padT}" x2="${x1}" y2="${padT + pH}" stroke="${gridCol}" stroke-width="1"/>
+      <text x="${xm}" y="${padT + pH + 13}" text-anchor="middle" font-size="8.5" font-weight="${isNow ? '700' : '500'}" fill="${isNow ? strokeMain : textInk}">${it.gz}</text>
+      <text x="${xm}" y="${padT + pH + 24}" text-anchor="middle" font-size="8" fill="${textMut}">${it.startAge}</text>`;
+  }).join('');
+
+  let nowSvg = '';
+  if (nowAge <= maxAge) {
+    const nx = xOf(nowAge);
+    const ny = cur ? yOf(cur.y) : yOf(50);
+    const anchor = nx > W - 72 ? 'end' : (nx < padL + 46 ? 'start' : 'middle');
+    nowSvg = `<line x1="${nx.toFixed(1)}" y1="${padT - 2}" x2="${nx.toFixed(1)}" y2="${padT + pH}" stroke="${strokeMain}" stroke-width="1.4" stroke-dasharray="3 3"/>
+      <circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="4.5" fill="${strokeMain}" stroke="${dark ? '#1b2745' : '#fffdf7'}" stroke-width="2"/>
+      <text x="${nx.toFixed(1)}" y="${padT - 8}" text-anchor="${anchor}" font-size="9.5" font-weight="700" fill="${strokeMain}">지금 · 만 ${nowAge}세</text>`;
+  }
+
+  $('daeunSvgWrap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="내 사주 대운 흐름 상징 그래프 (만 ${maxAge}세까지)">
+    ${preW > 0 ? `<rect x="${padL}" y="${padT}" width="${preW.toFixed(1)}" height="${pH}" fill="${preFill}"/>` : ''}
+    ${gridSvg}
+    ${divSvg}
+    ${areaPath ? `<path d="${areaPath}" fill="${fillSoft}"/>` : ''}
+    ${linePath ? `<path d="${linePath}" fill="none" stroke="${strokeMain}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+    ${nowSvg}
+    <text x="${W - padR}" y="${H - 4}" text-anchor="end" font-size="8" fill="${textMut}">아래 숫자: 만 나이(세)</text>
+  </svg>`;
+
+  $('daeunPills').innerHTML = items.map(it => {
+    const isNow = cur && cur.idx === it.idx;
+    return `<div class="daeun-pill${isNow ? ' is-now' : ''}">
+      <span class="dp-age">${it.startYear}–${it.endYear}<br>만 ${it.startAge}–${it.endAge}세</span>
+      <span class="dp-gz">${it.gz}(${it.gzH})</span>
+      <span class="dp-band">${it.band}</span>
+    </div>`;
+  }).join('');
+
+  renderDaeunShareCard(info);
+}
+function renderDaeunShareCard(info) {
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 1350;
+  const ctx = c.getContext('2d');
+  const { items, cur, nowAge, maxAge } = info;
+  ctx.fillStyle = CARD.paper;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  // 상단 띠 (생년월일·시각·성별 절대 포함 금지)
+  ctx.fillStyle = CARD.band;
+  ctx.fillRect(0, 0, 1080, 224);
+  ctx.fillStyle = '#D9B46A';
+  ctx.font = `600 24px ${CARD.text}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('이번 주 오행 달력 · 상징 그래프', 64, 66);
+  ctx.fillStyle = CARD.bandInk;
+  ctx.font = `700 54px ${CARD.title}`;
+  ctx.fillText('내 사주 대운 흐름', 64, 138);
+  ctx.fillStyle = '#D8CFC0';
+  ctx.font = `400 25px ${CARD.text}`;
+  ctx.fillText('10년 단위 대운은 만세력 계산, 높이는 전통 상징 해석이에요.', 64, 188);
+
+  // 카드 본체 시트
+  roundRect(ctx, 56, 260, 968, 860, 28);
+  ctx.fillStyle = CARD.sheet;
+  ctx.fill();
+  ctx.strokeStyle = CARD.line; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.fillStyle = CARD.ink;
+  ctx.font = `700 32px ${CARD.title}`;
+  const headText = nowAge > maxAge
+    ? `만 ${nowAge}세 · 제공 범위 이후`
+    : (cur ? `지금 만 ${nowAge}세 · ${cur.gz}(${cur.gzH}) 대운 · ${cur.band}` : `지금 만 ${nowAge}세 · 대운 시작 전`);
+  ctx.fillText(headText, 96, 326);
+
+  // 그래프 영역
+  const gx = 216, gy = 382, gw = 764, gh = 408;
+  const xOf = age => gx + (Math.max(0, Math.min(maxAge, age)) / maxAge) * gw;
+  const yOf = val => gy + ((100 - val) / 100) * gh;
+  const bands = [[82, '확장·전성'], [66, '상승·기회'], [50, '보통·준비'], [30, '정리·숨고르기']];
+
+  const firstStart = items.length ? items[0].startAge : 0;
+  if (firstStart > 0) {
+    ctx.fillStyle = 'rgba(36, 33, 29, 0.06)';
+    ctx.fillRect(gx, gy, xOf(firstStart) - gx, gh);
+  }
+  ctx.textAlign = 'right';
+  ctx.font = `500 22px ${CARD.text}`;
+  for (const [v, label] of bands) {
+    const yy = yOf(v);
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = CARD.line; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = CARD.muted;
+    ctx.fillText(label, gx - 18, yy + 8);
+  }
+
+  // 세로 경계선 + 라벨
+  ctx.textAlign = 'center';
+  for (const it of items) {
+    const x1 = xOf(it.startAge);
+    const xm = xOf((it.startAge + it.visEnd) / 2);
+    ctx.strokeStyle = '#ebe4d6'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x1, gy); ctx.lineTo(x1, gy + gh); ctx.stroke();
+    const isNow = cur && cur.idx === it.idx;
+    ctx.fillStyle = isNow ? CARD.band : CARD.ink;
+    ctx.font = `${isNow ? '700' : '600'} 22px ${CARD.text}`;
+    ctx.fillText(it.gz, xm, gy + gh + 34);
+    ctx.fillStyle = CARD.muted;
+    ctx.font = `400 18px ${CARD.text}`;
+    ctx.fillText(String(it.startAge), xm, gy + gh + 62);
+  }
+
+  // 영역 채움 + 단조 계단 곡선 (Canvas Path2D)
+  const pathStr = buildDaeunPath(items, xOf, yOf);
+  if (pathStr && typeof Path2D !== 'undefined') {
+    const pLine = new Path2D(pathStr);
+    const last = items[items.length - 1];
+    const pArea = new Path2D(`${pathStr} L ${xOf(last.visEnd).toFixed(1)} ${(gy + gh).toFixed(1)} L ${xOf(items[0].startAge).toFixed(1)} ${(gy + gh).toFixed(1)} Z`);
+    ctx.fillStyle = 'rgba(27, 39, 69, 0.09)';
+    ctx.fill(pArea);
+    ctx.strokeStyle = CARD.band; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke(pLine);
+  }
+
+  // 현재 만 나이 마커
+  if (nowAge <= maxAge) {
+    const nx = xOf(nowAge);
+    const ny = cur ? yOf(cur.y) : yOf(50);
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = CARD.band; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(nx, gy - 8); ctx.lineTo(nx, gy + gh); ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(nx, ny, 10, 0, Math.PI * 2);
+    ctx.fillStyle = CARD.band; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = CARD.sheet; ctx.stroke();
+    ctx.textAlign = nx > gx + gw - 120 ? 'right' : (nx < gx + 120 ? 'left' : 'center');
+    ctx.fillStyle = CARD.band;
+    ctx.font = `700 22px ${CARD.text}`;
+    ctx.fillText(`만 ${nowAge}세`, nx, gy - 18);
+  }
+
+  // 3×3 요약 표 (연도·만 나이·간지·속도)
+  ctx.textAlign = 'left';
+  items.slice(0, 9).forEach((it, i) => {
+    const col = i % 3, row = Math.floor(i / 3);
+    const bx = 96 + col * 304, by = 886 + row * 72;
+    const isNow = cur && cur.idx === it.idx;
+    roundRect(ctx, bx, by, 286, 60, 12);
+    ctx.fillStyle = isNow ? 'rgba(27, 39, 69, 0.08)' : CARD.wash;
+    ctx.fill();
+    if (isNow) { ctx.strokeStyle = CARD.band; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.fillStyle = CARD.ink;
+    ctx.font = `700 18.5px ${CARD.text}`;
+    ctx.fillText(`${it.gz}(${it.gzH}) · ${it.band}`, bx + 14, by + 27);
+    ctx.fillStyle = CARD.muted;
+    ctx.font = `400 17px ${CARD.text}`;
+    ctx.fillText(`만 ${it.startAge}–${it.endAge}세`, bx + 14, by + 49);
+  });
+
+  // 하단 고정 안전 문구 (이미지 단독 공유 대비)
+  ctx.textAlign = 'left';
+  ctx.fillStyle = CARD.soft;
+  ctx.font = `400 21px ${CARD.text}`;
+  ctx.fillText('과학적 예측이나 결과 보장이 아니며, 건강·돈·관계의 결정을 대신하지 않아요.', 64, 1184);
+  ctx.fillText('구간 이름은 좋고 나쁨의 판정이 아니라 그 시기에 어울리는 속도를 뜻해요.', 64, 1218);
+  ctx.fillStyle = CARD.muted;
+  ctx.font = `600 22px ${CARD.text}`;
+  ctx.fillText('생년월일·시각·성별은 담기지 않아요 · dk8shorty-commits.github.io/ohaeng-calendar', 64, 1286);
+
+  const url = c.toDataURL('image/png');
+  $('daeunCardImg').src = url;
+  $('saveDaeunCard').href = url;
+  const sandboxed = isSandboxedNullOrigin();
+  $('saveDaeunCard').hidden = sandboxed;
+  $('daeunSaveHint').hidden = !sandboxed;
+  $('daeunCardWrap').hidden = false;
 }
 
 /* ---------- 공유 카드 그리기 (1080×1350, 생년월일 없음) ---------- */
@@ -1009,6 +1317,22 @@ function init() {
   $('birthForm').addEventListener('submit', submit);
   $('copyLink').onclick = copyShareLink;
   $('again').onclick = () => { clearState(); pendingTab = null; resetForm(); show('scr-input'); };
+  $('toDaeunFromToday').onclick = () => {
+    switchTab('year');
+    try { $('daeunCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  };
+  $('daeunMale').onclick = () => renderDaeun('male');
+  $('daeunFemale').onclick = () => renderDaeun('female');
+  $('daeunToggleSex').onclick = () => renderDaeun(daeunSex === 'male' ? 'female' : 'male');
+  $('daeunClear').onclick = () => { daeunSex = null; clearDaeunUI(); };
+  if (window.matchMedia) {
+    try {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onTheme = () => { if (daeunSex && state) renderDaeun(daeunSex); };
+      if (mq.addEventListener) mq.addEventListener('change', onTheme);
+      else if (mq.addListener) mq.addListener(onTheme);
+    } catch (_) {}
+  }
   $('toMonthFromToday').onclick = () => switchTab('month');
   $('plusToMonth').onclick = () => switchTab('month');
   $('plusBack').onclick = () => switchTab('today');
