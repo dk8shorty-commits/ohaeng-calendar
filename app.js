@@ -52,7 +52,7 @@ const REL = {
     '생각이 많아지는 결. 산책이나 정리로 머리를 흘려보내요.',
     '직관이 밝아지는 날. 공부하거나 혼자 살펴보는 일이 잘 맞아요.'] },
   '정인': { kw: '받쳐 주는 기운', lines: [
-    '나를 도우는 기운이 들어오는 날. 배움과 조언이 잘 맞아요.',
+    '나를 돕는 기운이 들어오는 날이에요. 배움과 조언이 잘 맞아요.',
     '받쳐 주는 결. 많이 움직이기보다 채우고 쉬어 가기 좋아요.',
     '포근한 날. 미뤄 둔 공부나 독서가 잘 풀려요.'] },
 };
@@ -151,6 +151,10 @@ const COPY = {
     '소한': { 'meaning': '작은 추위라는 뜻이지만, 몹시 춥게 느껴지는 때예요.', 'ritual': '따뜻한 옷을 꺼내 두고 이번 주 일정을 가볍게 봐요.' },
     '대한': { 'meaning': '스물네 절기의 마지막으로, 겨울을 배웅하는 때예요.', 'ritual': '묵은 물건 하나를 정리하고 창문을 잠깐 열어 봐요.' },
   },
+  solar_term_feb: {
+    '입춘': { 'meaning': '봄이 들어선다는 뜻으로, 새 계절을 여는 때예요.', 'ritual': '창문을 열고 올봄에 해 보고 싶은 일을 하나 적어요.' },
+    '우수': { 'meaning': '눈이 녹아 비가 된다는 뜻으로, 언 것이 풀리는 때예요.', 'ritual': '두꺼운 옷 하나를 정리하고 가볍게 동네를 걸어요.' },
+  },
   product_pitch: {
     'title': '나의 2027 열두 달 달력',
     'subtitle': '내 일간 편을 골라 달마다 넘겨 보는 인쇄용 달력이에요.',
@@ -176,9 +180,37 @@ const PUBLIC_BASE_URL = 'https://dk8shorty-commits.github.io/ohaeng-calendar/';
 
 let cal = 'solar';
 let state = null; // 마지막 계산 결과(메모리에만)
-let currentTab = 'today'; // today | week | month | year
+let currentTab = 'month'; // today | week | month | year
+let pendingTab = null; // 입력 전 누른 하단 탭 기억
 let targetWeekMon = null;
 let incomingSrc = '';
+let inHistoryPop = false;
+let lastNavKey = '';
+let janExpanded = false;
+
+function isSandboxedNullOrigin() {
+  try { return window.origin === 'null' || window.location.origin === 'null'; }
+  catch (_) { return false; }
+}
+
+function pushNav(navKey) {
+  if (inHistoryPop || navKey === lastNavKey) return;
+  lastNavKey = navKey;
+  try {
+    if (window.history && window.history.pushState) {
+      window.history.pushState({ view: navKey }, '');
+    }
+  } catch (_) {}
+}
+
+function replaceNav(navKey) {
+  lastNavKey = navKey;
+  try {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({ view: navKey }, '');
+    }
+  } catch (_) {}
+}
 
 function setTabUi(tab) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -186,9 +218,11 @@ function setTabUi(tab) {
   });
 }
 
-function show(id) {
+function show(id, opts) {
+  const skipPush = opts && opts.skipPush;
   ['scr-home', 'scr-input', 'scr-result', 'scr-plus', 'scr-thanks', 'scr-minor'].forEach(s => { $(s).hidden = (s !== id); });
   if (id !== 'scr-result') setTabUi('');
+  if (!skipPush) pushNav(id);
   window.scrollTo(0, 0);
 }
 
@@ -198,8 +232,10 @@ function mountPlusInto(target) {
   if (el && target && el.parentElement !== target) target.appendChild(el);
 }
 
-function switchTab(tab) {
+function switchTab(tab, opts) {
+  const skipPush = opts && opts.skipPush;
   if (!state) {
+    pendingTab = tab;
     show('scr-input');
     return;
   }
@@ -207,13 +243,50 @@ function switchTab(tab) {
   if (tab === 'year') {
     mountPlusInto($('yearPlusSlot'));
   }
-  show('scr-result');
+  show('scr-result', { skipPush: true });
   ['today', 'week', 'month', 'year'].forEach(t => {
     $('panel-' + t).hidden = (t !== tab);
   });
   const titles = { today: '오늘의 기운', week: '이번 주 흐름', month: '이번 달 한 장', year: '2027 열두 달' };
   $('rTitle').textContent = titles[tab] || '오늘의 기운';
   setTabUi(tab);
+  if (!skipPush) pushNav('tab:' + tab);
+  window.scrollTo(0, 0);
+}
+
+function applyNavKey(navKey) {
+  if (!navKey || navKey === 'scr-home') {
+    show('scr-home', { skipPush: true });
+    return;
+  }
+  if (navKey.startsWith('tab:')) {
+    const t = navKey.slice(4);
+    if (state && ['today', 'week', 'month', 'year'].includes(t)) {
+      switchTab(t, { skipPush: true });
+    } else {
+      show('scr-home', { skipPush: true });
+    }
+    return;
+  }
+  if (navKey === 'scr-result') {
+    if (state) switchTab(currentTab, { skipPush: true });
+    else show('scr-home', { skipPush: true });
+    return;
+  }
+  if (navKey === 'scr-plus') {
+    if (state) switchTab('year', { skipPush: true });
+    else show('scr-home', { skipPush: true });
+    return;
+  }
+  if (navKey === 'scr-thanks') {
+    show('scr-thanks', { skipPush: true });
+    return;
+  }
+  if (navKey === 'scr-input' || navKey === 'scr-minor') {
+    show(navKey, { skipPush: true });
+    return;
+  }
+  show('scr-home', { skipPush: true });
 }
 
 /* ---------- 주간 달력 & 개인정보 없는 공유 URL (?w, ?src) ---------- */
@@ -324,6 +397,26 @@ function termsInMonthKst(year, month) {
   return out;
 }
 
+/* 전체 24절기 기준 다음 절기(한국 시간 날짜 차이) */
+function nextSolarTermKst(nowDate) {
+  const kstNow = new Date(nowDate.getTime() + 9 * 3600000);
+  const todayUtc = Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth(), kstNow.getUTCDate());
+  const y0 = kstNow.getUTCFullYear();
+  let best = null;
+  for (let y = y0; y <= y0 + 1; y++) {
+    for (let i = 0; i < 24; i++) {
+      const ms = S.termMs(y, i);
+      const kt = new Date(ms + 9 * 3600000);
+      const tUtc = Date.UTC(kt.getUTCFullYear(), kt.getUTCMonth(), kt.getUTCDate());
+      const diff = Math.round((tUtc - todayUtc) / 86400000);
+      if (diff >= 0 && (!best || diff < best.diff || (diff === best.diff && ms < best.ms))) {
+        best = { name: S.TERMS[i], diff, ms, m: kt.getUTCMonth() + 1, d: kt.getUTCDate() };
+      }
+    }
+  }
+  return best;
+}
+
 /* ---------- 첫 화면 예시 (실제 천문 일진 + 기토 일간 기준으로 정확히 계산) ---------- */
 function renderSample() {
   const sampleBase = activeBaseDate();
@@ -338,7 +431,7 @@ function renderSample() {
     <li class="day">
       <div class="date"><b>${WD[d.getDay()]}</b></div>
       <div class="body"><span class="rel"><strong>${rel}</strong> · ${REL[rel].kw}</span><div class="line">${REL[rel].lines[v]}</div></div>
-      <span class="dot e${el}" style="background:${EL_INFO[el].color}">${EL_INFO[el].name}</span>
+      <span class="dot e${el}" style="background:${EL_INFO[el].color}" role="img" aria-label="오행 ${EL_INFO[el].name}">${S.EL_H[el]}</span>
     </li>`;
   }).join('');
   const mon = sampleDays[0], sun = sampleDays[6];
@@ -371,6 +464,19 @@ function setCal(v) {
 }
 function syncUnknown() {
   $('bt').disabled = $('bunknown').checked;
+}
+function clearState() {
+  state = null;
+  janExpanded = false;
+  $('cardImg').removeAttribute('src');
+  $('saveCard').setAttribute('href', '#');
+  $('cardWrap').hidden = true;
+  $('shareMsg').textContent = '';
+  $('shareBox').hidden = true;
+  $('shareUrlInput').value = '';
+  $('monthMount').innerHTML = '';
+  $('janFullWrap').innerHTML = '';
+  $('janFullWrap').hidden = true;
 }
 function resetForm() {
   $('birthForm').reset();
@@ -416,49 +522,49 @@ function submit(e) {
   if (b.err) { $('formErr').textContent = b.err; return; }
   $('formErr').textContent = '';
   const r = S.calc({ y: b.sy, m: b.sm, d: b.sd, hh: b.hh, mi: b.mi, unknown: b.unknown, lon: 127.5, solarTime: false, late: false });
+  janExpanded = false;
   state = { b, r, myStem: r.pil[2].s, me: S.STEM_E[r.pil[2].s], base: activeBaseDate() };
   renderResult();
-  switchTab('today');
+  const dest = pendingTab || (targetWeekMon ? 'week' : 'month');
+  pendingTab = null;
+  switchTab(dest);
 }
 
-/* ---------- 이번 달 한 장 렌더 ---------- */
-function renderMonthPage(myStem) {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth() + 1;
-  const todayD = now.getDate();
+/* ---------- 절기 해설 찾기 (12월·1월·2월) ---------- */
+function findTermDesc(name) {
+  return (COPY.solar_term_dec && COPY.solar_term_dec[name])
+    || (COPY.solar_term_jan && COPY.solar_term_jan[name])
+    || (COPY.solar_term_feb && COPY.solar_term_feb[name])
+    || null;
+}
 
-  /* 십성은 그달 15일의 월주로 계산 (2026-12 -> 경자월) */
+/* ---------- 이번 달 한 장 렌더 (연·월 재사용, ID 중복 없음) ---------- */
+function renderMonthPageInto(container, y, m, myStem, opts) {
+  const showCta = !opts || opts.showCta !== false;
+  const now = new Date();
+  const isCurrentMonth = (now.getFullYear() === y && (now.getMonth() + 1) === m);
+  const todayD = isCurrentMonth ? now.getDate() : -1;
+  const defaultSel = isCurrentMonth ? todayD : 1;
+
+  /* 십성은 그달 15일의 월주로 계산 (2026-12 -> 경자월, 2027-01 -> 신축월) */
   const mc = S.calc({ y, m, d: 15, hh: 12, mi: 0, unknown: true, lon: 127.5, solarTime: false, late: false });
   const mp = mc.pil[1];
   const mpLabel = `${S.STEM[mp.s]}${S.BR[mp.b]}월`;
   const tg = S.tenGod(myStem, mp.s);
   const info = COPY.month_page[tg];
 
-  /* 배너 이미지: 12월/1월은 전용 그림, 그 외 달은 밤하늘 */
-  const banner = $('monthBanner');
-  const bImg = $('monthBannerImg');
-  banner.classList.remove('align-right');
-  if (m === 12) {
-    bImg.src = 'assets/month-12.webp';
-    banner.classList.add('align-right');
-  } else if (m === 1) {
-    bImg.src = 'assets/month-01.webp';
-  } else {
-    bImg.src = 'assets/hero-night.webp';
-  }
+  /* 배너 이미지: 12·1·2월 전용 그림, 그 외 달은 hero-night 상단(달과 가지) */
+  let bannerSrc = 'assets/hero-night.webp';
+  let bannerCls = 'month-banner';
+  let imgCls = 'crop-top';
+  if (m === 12) { bannerSrc = 'assets/month-12.webp'; bannerCls += ' align-right'; imgCls = ''; }
+  else if (m === 1) { bannerSrc = 'assets/month-01.webp'; imgCls = ''; }
+  else if (m === 2) { bannerSrc = 'assets/month-02.webp'; imgCls = ''; }
 
-  $('mPillar').textContent = `${mpLabel} (15일 기준) · ${tg}`;
-  $('mTitle').textContent = `${y}년 ${m}월`;
-  $('mHeadline').textContent = info.headline;
-  $('mOverview').textContent = info.overview;
-
-  /* 절기 (한국 시간 KST) */
   const terms = termsInMonthKst(y, m);
   const termByDay = {};
   terms.forEach(t => { termByDay[t.d] = t.name; });
 
-  /* 월간 달력 (월요일 시작) */
   const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const lastDay = new Date(y, m, 0).getDate();
   const cells = [];
@@ -467,30 +573,100 @@ function renderMonthPage(myStem) {
     const dp = S.dayPillar(y, m, d);
     const el = S.STEM_E[dp.s];
     const isToday = (d === todayD);
+    const isSel = (d === defaultSel);
     const termName = termByDay[d] || '';
     cells.push(
-      `<div class="c-cell${isToday ? ' is-today' : ''}">` +
+      `<button type="button" class="c-cell${isToday ? ' is-today' : ''}${isSel ? ' is-selected' : ''}" data-day="${d}" aria-pressed="${isSel}" aria-label="${m}월 ${d}일, 오행 ${EL_INFO[el].name}${termName ? ', 절기 ' + termName : ''}${isToday ? ', 오늘' : ''}">` +
         `<span class="c-num">${d}</span>` +
-        `<span class="c-el e${el}">${EL_INFO[el].name}</span>` +
+        `<span class="c-el e${el}" aria-hidden="true">${S.EL_H[el]}</span>` +
         (termName ? `<span class="c-term">${termName}</span>` : '') +
-      `</div>`
+      `</button>`
     );
   }
-  $('mCalGrid').innerHTML = cells.join('');
 
-  /* 절기 안내 (12월·1월만 해설, 2월 이후는 이름과 날짜만) */
-  $('mTermList').innerHTML = terms.map(t => {
-    const descObj = (COPY.solar_term_dec && COPY.solar_term_dec[t.name]) || (COPY.solar_term_jan && COPY.solar_term_jan[t.name]) || null;
+  const termListHtml = terms.map(t => {
+    const descObj = findTermDesc(t.name);
     return `<li class="term-item">` +
       `<div class="term-top"><span class="term-name">${t.name}</span><span class="term-date">${t.m}월 ${t.d}일</span></div>` +
       (descObj ? `<p class="term-desc">${descObj.meaning}</p><p class="term-ritual">${descObj.ritual}</p>` : '') +
     `</li>`;
   }).join('');
 
-  $('mFocus').innerHTML = info.focus.map(line => `<li>${line}</li>`).join('');
-  $('mPause').textContent = info.pause;
-  $('mMoney').textContent = info.money_life;
-  $('mQuestion').textContent = info.question;
+  const ctaHtml = showCta ? `
+    <div class="month-cta-band">
+      <p class="month-bridge">2027년 열두 달도 이렇게 펼쳐져요.<br>달마다 달력과 해설을 두 쪽씩 묶어 준비하고 있어요.</p>
+      <button type="button" class="gold-btn go-plus-btn">2027 열두 달 안내 보기</button>
+    </div>` : '';
+
+  container.innerHTML = `
+    <div class="sheet month-sheet">
+      <div class="${bannerCls}">
+        <img class="${imgCls}" src="${bannerSrc}" width="1200" height="600" alt="" loading="lazy">
+        <div class="month-banner-scrim" aria-hidden="true"></div>
+        <div class="month-banner-copy">
+          <p class="month-pillar">${mpLabel} (15일 기준) · ${tg}</p>
+          <h3 class="month-title">${y}년 ${m}월</h3>
+        </div>
+      </div>
+      <div class="month-intro">
+        <p class="month-headline">${info.headline}</p>
+        <p class="month-overview">${info.overview}</p>
+        <p class="month-basis-note">월주는 그달 15일 기준이라 절기 전후에는 실제 절기 월주와 다를 수 있어요.</p>
+      </div>
+
+      <div class="cal-wrap">
+        <div class="cal-wd" aria-hidden="true">
+          <span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span>
+        </div>
+        <div class="cal-grid" role="group" aria-label="${y}년 ${m}월 달력">${cells.join('')}</div>
+        <div class="cal-day-detail" aria-live="polite"></div>
+        <p class="cal-legend"><strong>木 나무 · 火 불 · 土 흙 · 金 쇠 · 水 물</strong><br>동그라미는 그날 천간의 오행이에요. ${isCurrentMonth ? '테두리가 있는 날이 오늘이에요.' : '날짜를 누르면 그날의 한 줄을 보여드려요.'}</p>
+      </div>
+
+      <div class="month-block">
+        <h4 class="m-sub">이달의 절기</h4>
+        <ul class="term-list">${termListHtml}</ul>
+      </div>
+      <div class="month-block">
+        <h4 class="m-sub">이번 달 챙겨 볼 일</h4>
+        <ul class="m-focus">${info.focus.map(line => `<li>${line}</li>`).join('')}</ul>
+      </div>
+      <div class="month-block">
+        <h4 class="m-sub">한 템포 쉬어 갈 일</h4>
+        <p class="m-text">${info.pause}</p>
+      </div>
+      <div class="month-block">
+        <h4 class="m-sub">생활과 돈 리듬</h4>
+        <p class="m-text">${info.money_life}</p>
+      </div>
+      <div class="month-q-box">
+        <span class="m-q-lbl">이달의 질문</span>
+        <p class="m-q-txt">${info.question}</p>
+      </div>
+      ${ctaHtml}
+    </div>`;
+
+  const detailBox = container.querySelector('.cal-day-detail');
+  function showDayLine(dayNum) {
+    const dt = new Date(y, m - 1, dayNum);
+    const dp = S.dayPillar(y, m, dayNum);
+    const rel = S.tenGod(myStem, dp.s);
+    const v = weekVariant(startOfWeek(dt));
+    detailBox.innerHTML =
+      `<div class="cdd-head">${m}월 ${dayNum}일 · <span>${rel}</span> · ${REL[rel].kw}</div>` +
+      `<p class="cdd-line">${REL[rel].lines[v]}</p>`;
+    container.querySelectorAll('button.c-cell').forEach(btn => {
+      const sel = (+btn.dataset.day === dayNum);
+      btn.classList.toggle('is-selected', sel);
+      btn.setAttribute('aria-pressed', String(sel));
+    });
+  }
+  showDayLine(defaultSel);
+  container.querySelectorAll('button.c-cell').forEach(btn => {
+    btn.addEventListener('click', () => showDayLine(+btn.dataset.day));
+  });
+  const ctaBtn = container.querySelector('.go-plus-btn');
+  if (ctaBtn) ctaBtn.addEventListener('click', () => switchTab('year'));
 }
 
 /* ---------- 결과 전체 렌더 ---------- */
@@ -513,9 +689,8 @@ function renderResult() {
   const stemName = S.STEM[myStem];
   const prof = COPY.ilgan[stemName];
   const nowDate = new Date();
-  const nowCalc = S.calc({ y: nowDate.getFullYear(), m: nowDate.getMonth() + 1, d: nowDate.getDate(), hh: 12, mi: 0, unknown: true, lon: 127.5, solarTime: false, late: false });
-  const daysToTerm = Math.max(0, Math.ceil((nowCalc.term.nextAt - nowDate.getTime()) / 86400000));
-  const termChip = daysToTerm === 0 ? `오늘 절기 · ${nowCalc.term.next}` : `다음 절기 ${nowCalc.term.next} D-${daysToTerm}`;
+  const nextTerm = nextSolarTermKst(nowDate);
+  const termChip = nextTerm.diff === 0 ? `오늘 절기 · ${nextTerm.name}` : `다음 절기 ${nextTerm.name} D-${nextTerm.diff}`;
 
   $('meRow').innerHTML = `<span class="el"><span style="background:${EL_INFO[me].color}"></span>${EL_INFO[me].name} 일간 · ${stemName}(${S.STEM_H[myStem]}) · ${r.animal}띠</span>` +
     `<span class="fine">${b.lunar ? `음력 ${b.m}.${b.d} → 양력 ${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}` : `${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}`}${b.unknown ? ' · 시각 모름' : ' · ' + b.sinjiName}</span>`;
@@ -544,7 +719,7 @@ function renderResult() {
     <li class="day${w.isToday ? ' today' : ''}">
       <div class="date"><b>${w.date.getDate()}</b>${WD[w.date.getDay()]}</div>
       <div class="body"><span class="rel"><strong>${w.rel}</strong> · ${w.kw}</span><div class="line">${w.line}</div></div>
-      <span class="dot e${w.el}" style="background:${EL_INFO[w.el].color}">${EL_INFO[w.el].name}</span>
+      <span class="dot e${w.el}" style="background:${EL_INFO[w.el].color}" role="img" aria-label="오행 ${EL_INFO[w.el].name}">${S.EL_H[w.el]}</span>
     </li>`).join('');
 
   /* 오늘 실천 3줄 */
@@ -606,18 +781,45 @@ function renderResult() {
     $('sinsalWrap').hidden = true;
   }
 
-  /* 2027년 1·2월 미리보기 */
+  /* 2027년 1·2월 미리보기 + 1월 통째로 보기 */
   const teaserMonths = [1, 2].map(m => {
     const mc = S.calc({ y: 2027, m, d: 15, hh: 12, mi: 0, unknown: true, lon: 127.5, solarTime: false, late: false });
     const mp = mc.pil[1];
     const tg = S.tenGod(myStem, mp.s);
-    return `<li class="teaser-item"><div class="teaser-top"><span class="teaser-mon">2027년 ${m}월 · ${S.STEM[mp.s]}${S.BR[mp.b]}월</span><span class="teaser-tg">${tg}</span></div><p class="teaser-line">${COPY.monthPreview[tg]}</p></li>`;
+    const btnHtml = m === 1
+      ? `<div class="teaser-action"><button type="button" class="mini-btn" id="toggleJanFull" aria-expanded="${janExpanded}">${janExpanded ? '1월 한 장 접기' : '1월 한 장 통째로 보기'}</button></div>`
+      : '';
+    return `<li class="teaser-item"><div class="teaser-top"><span class="teaser-mon">2027년 ${m}월 · ${S.STEM[mp.s]}${S.BR[mp.b]}월 (15일 기준)</span><span class="teaser-tg">${tg}</span></div><p class="teaser-line">${COPY.monthPreview[tg]}</p>${btnHtml}</li>`;
   }).join('');
   $('yearTeaser').hidden = false;
   $('teaserList').innerHTML = teaserMonths;
 
+  const janWrap = $('janFullWrap');
+  janWrap.hidden = !janExpanded;
+  if (janExpanded) {
+    renderMonthPageInto(janWrap, 2027, 1, myStem, { showCta: false });
+  } else {
+    janWrap.innerHTML = '';
+  }
+  const janBtn = $('toggleJanFull');
+  if (janBtn) {
+    janBtn.addEventListener('click', () => {
+      janExpanded = !janExpanded;
+      janBtn.setAttribute('aria-expanded', String(janExpanded));
+      janBtn.textContent = janExpanded ? '1월 한 장 접기' : '1월 한 장 통째로 보기';
+      if (janExpanded) {
+        renderMonthPageInto(janWrap, 2027, 1, myStem, { showCta: false });
+        janWrap.hidden = false;
+      } else {
+        janWrap.hidden = true;
+        janWrap.innerHTML = '';
+      }
+    });
+  }
+
   /* 이번 달 한 장 */
-  renderMonthPage(myStem);
+  const nowM = new Date();
+  renderMonthPageInto($('monthMount'), nowM.getFullYear(), nowM.getMonth() + 1, myStem, { showCta: true });
 
   $('rNote').textContent = b.unknown
     ? '시각을 넣지 않아 시주를 뺐어요. 방향과 시간은 참고로만 봐 주세요. 방향은 지금 있는 곳을 기준으로 한 산책 제안이에요.'
@@ -708,7 +910,7 @@ function renderCard(data) {
 
   const bx = L + 300, bw = R - 48 - bx;
   dot(R - 84, top + 92, 42, tc);
-  g.font = `700 40px ${C.text}`; text(EL_INFO[today.el].name, R - 84, top + 107, tcInk, 'center');
+  g.font = `700 40px ${C.text}`; text(S.EL_H[today.el], R - 84, top + 107, tcInk, 'center');
   g.font = `500 34px ${C.text}`; text(today.rel, bx, top + 84, C.ink);
   fitFont(g, today.kw, bw - 110, 700, 56, C.text); text(today.kw, bx, top + 150, C.ink);
   let size = 44, lines;
@@ -720,7 +922,7 @@ function renderCard(data) {
     const x0 = Math.round(L + i * cw), x1 = Math.round(L + (i + 1) * cw), mid = (x0 + x1) / 2;
     const [bg, ink] = C.el[w.el];
     box(x0, wy, x1 - x0, 132, bg);
-    g.font = `700 46px ${C.text}`; text(EL_INFO[w.el].name, mid, wy + 83, ink, 'center');
+    g.font = `700 46px ${C.text}`; text(S.EL_H[w.el], mid, wy + 83, ink, 'center');
     if (w.isToday) { g.fillStyle = C.band; roundRect(g, x0 + 12, wy + 148, x1 - x0 - 24, 104, 10); g.fill(); }
     g.font = `700 42px ${C.title}`; text(String(w.date.getDate()), mid, wy + 196, w.isToday ? C.bandInk : C.ink, 'center');
     g.font = `500 26px ${C.text}`; text(`${WD[w.date.getDay()]}요일`, mid, wy + 234, w.isToday ? C.bandInk : C.muted, 'center');
@@ -743,7 +945,15 @@ function renderCard(data) {
 
   const url = c.toDataURL('image/png');
   $('cardImg').src = url;
-  $('saveCard').href = url;
+  if (isSandboxedNullOrigin()) {
+    $('saveCard').hidden = true;
+    $('saveCard').setAttribute('href', '#');
+    $('saveFallback').hidden = false;
+  } else {
+    $('saveCard').hidden = false;
+    $('saveCard').href = url;
+    $('saveFallback').hidden = true;
+  }
   $('cardWrap').hidden = false;
 }
 
@@ -778,23 +988,34 @@ function init() {
   $('bt').innerHTML = SINJI.map((s, i) => `<option value="${i}">${s.name} · ${s.range}</option>`).join('');
   renderSample();
   renderProductPitch();
+  replaceNav('scr-home');
 
-  $('goInput').onclick = () => { resetForm(); show('scr-input'); };
+  window.addEventListener('popstate', e => {
+    inHistoryPop = true;
+    try {
+      const view = (e.state && typeof e.state.view === 'string') ? e.state.view : 'scr-home';
+      lastNavKey = view;
+      applyNavKey(view);
+    } finally {
+      inHistoryPop = false;
+    }
+  });
+
+  $('goInput').onclick = () => { pendingTab = null; resetForm(); show('scr-input'); };
   $('backHome').onclick = () => show('scr-home');
   $('calSolar').onclick = () => setCal('solar');
   $('calLunar').onclick = () => setCal('lunar');
   $('bunknown').onchange = syncUnknown;
   $('birthForm').addEventListener('submit', submit);
   $('copyLink').onclick = copyShareLink;
-  $('again').onclick = () => { resetForm(); show('scr-input'); };
+  $('again').onclick = () => { clearState(); pendingTab = null; resetForm(); show('scr-input'); };
   $('toMonthFromToday').onclick = () => switchTab('month');
-  $('goPlus').onclick = () => switchTab('year');
   $('plusToMonth').onclick = () => switchTab('month');
   $('plusBack').onclick = () => switchTab('today');
   $('wouldBuy').onclick = () => show('scr-thanks');
   $('tooPricey').onclick = () => show('scr-thanks');
   $('thanksBack').onclick = () => switchTab('month');
-  $('minorBack').onclick = () => { resetForm(); show('scr-home'); };
+  $('minorBack').onclick = () => { clearState(); pendingTab = null; resetForm(); show('scr-home'); };
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
