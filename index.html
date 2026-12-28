@@ -96,6 +96,7 @@
     <header class="head">
       <h2 id="rTitle">이번 주 내 기운</h2>
       <div class="me" id="meRow"></div>
+      <div class="profile-card" id="meProfile" hidden></div>
     </header>
 
     <div class="sheet">
@@ -103,13 +104,28 @@
         <span class="range" id="rRange"></span>
         <span class="badge today" id="rTodayBadge">오늘</span>
       </div>
+      <div class="today-detail" id="todayDetail" hidden></div>
       <ul class="days" id="weekDays"></ul>
       <div class="chips" id="todayChips"></div>
+      <p class="need-line" id="elNeedLine" hidden></p>
       <p class="note" id="rNote"></p>
       <details class="manseryeok">
-        <summary>만세력 기준 보기</summary>
+        <summary>만세력 기준 &amp; 내 원국 보기</summary>
+        <div class="pillars-wrap" id="pillarsWrap" hidden></div>
+        <div class="sinsal-wrap" id="sinsalWrap" hidden></div>
         <p id="rBasis"></p>
       </details>
+    </div>
+
+    <div class="sheet el-card" id="elCard" hidden>
+      <div class="sheet-top">
+        <span class="range">오행 다섯 기운 구성</span>
+        <span class="badge" id="balanceBadge"></span>
+      </div>
+      <ul class="el-bars" id="elBars"></ul>
+      <p class="el-desc" id="balanceDesc"></p>
+      <p class="el-tip" id="balanceTip"></p>
+      <p class="el-help" id="elHelpLine"></p>
     </div>
 
     <div class="cardwrap" id="cardWrap" hidden>
@@ -122,6 +138,15 @@
           <input type="text" id="shareUrlInput" readonly aria-label="개인정보 없는 공유 링크">
         </div>
       </div>
+    </div>
+
+    <div class="sheet teaser-card" id="yearTeaser" hidden>
+      <div class="sheet-top">
+        <span class="range">2027년 흐름 미리보기</span>
+        <span class="badge">1·2월 무료</span>
+      </div>
+      <ul class="teaser-list" id="teaserList"></ul>
+      <div class="locked-months" id="lockedMonths">3월 · 4월 · 5월 · 6월 · 7월 · 8월 · 9월 · 10월 · 11월 · 12월 · 2027 리포트에서 열려요</div>
     </div>
 
     <div class="stack" style="margin-top:16px">

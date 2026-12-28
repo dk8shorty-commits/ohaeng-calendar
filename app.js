@@ -72,6 +72,65 @@ const SINJI = [
   { name: '술시', range: '저녁 7~9시', hh: 20, mi: 0 },
   { name: '해시', range: '밤 9~11시', hh: 22, mi: 0 },
 ];
+/* 큐레이션 정적 해설 사전 (AI 도움으로 작성한 현대적 생활 리듬·성향 관찰 문구, 점수·길흉·단정 없음) */
+const COPY = {
+  ilgan: {
+    '갑': { symbol: '큰 나무 같은 결', summary: '방향을 정하면 곧게 밀고 나가는 편이에요.', strength: '새로운 일을 처음 시작하는 자리에서 힘이 나요.', pause: '내 방식만 맞다고 느껴지면 잠깐 멈춰 보세요.' },
+    '을': { symbol: '덩굴과 풀꽃 같은 결', summary: '상황에 맞춰 부드럽게 길을 찾는 편이에요.', strength: '사람 사이를 잇고 조율하는 일에 잘 어울려요.', pause: '맞춰 주느라 내 뜻이 흐려지면 쉬어 가세요.' },
+    '병': { symbol: '한낮의 햇빛 같은 결', summary: '마음이 겉으로 환하게 드러나는 편이에요.', strength: '분위기를 열고 사람을 모으는 자리와 잘 맞아요.', pause: '들뜬 마음에 말이 빨라지면 숨을 골라 보세요.' },
+    '정': { symbol: '은은한 촛불 같은 결', summary: '가까운 것을 오래 세심하게 살피는 편이에요.', strength: '한 사람의 이야기를 깊이 듣는 자리와 어울려요.', pause: '작은 말이 자꾸 맴돌면 생각을 내려놓아 보세요.' },
+    '무': { symbol: '넓은 산 같은 결', summary: '쉽게 흔들리지 않고 자리를 지키는 편이에요.', strength: '여러 사람의 중심을 잡아 주는 일에 어울려요.', pause: '바꾸기 싫은 마음이 커지면 한 걸음 물러나 보세요.' },
+    '기': { symbol: '잘 고른 밭 같은 결', summary: '주변을 챙기며 차근차근 가꾸는 편이에요.', strength: '꾸준히 돌보고 정리하는 일을 편안하게 해내요.', pause: '남의 일까지 떠안고 있다면 몫을 나눠 보세요.' },
+    '경': { symbol: '단단한 쇠 같은 결', summary: '맺고 끊는 기준이 또렷한 편이에요.', strength: '빠르게 정하고 마무리해야 할 때 돋보여요.', pause: '말끝이 딱딱해진다 싶으면 속도를 늦춰 보세요.' },
+    '신': { symbol: '잘 다듬은 보석 같은 결', summary: '작은 차이를 알아보는 섬세한 편이에요.', strength: '고르고 다듬어 완성도를 높이는 일과 잘 맞아요.', pause: '사소한 흠만 눈에 들어오면 잠시 덮어 두세요.' },
+    '임': { symbol: '큰 강물 같은 결', summary: '생각의 폭이 넓고 흐름을 잘 타는 편이에요.', strength: '낯선 정보와 사람을 두루 만날 때 생기가 돌아요.', pause: '벌여 둔 일이 많아지면 하나만 남겨 보세요.' },
+    '계': { symbol: '촉촉한 이슬비 같은 결', summary: '조용히 살피며 속뜻을 헤아리는 편이에요.', strength: '자료를 모으고 차분히 생각하는 일과 어울려요.', pause: '남의 기분에 자꾸 물들면 혼자만의 시간을 가져요.' },
+  },
+  balance: {
+    strong: { label: '채우는 결', desc: '스스로 채워 움직이는 리듬에 가까운 구성이에요.', tip: '이번 주에는 혼자 하던 일을 하나 나눠 보세요.' },
+    soft: { label: '받아들이는 결', desc: '주변과 주고받으며 움직이는 리듬에 가까운 구성이에요.', tip: '이번 주에는 약속 사이에 쉬는 칸을 넣어 보세요.' },
+    middle: { label: '고른 결', desc: '채우는 힘과 쓰는 힘이 비슷해 상황에 따라 리듬을 바꾸기 편한 쪽이에요.', tip: '이번 주에는 일한 시간과 쉰 시간을 견주어 보세요.' },
+  },
+  sinsal: {
+    '천을귀인': { modern: '도움을 주고받는 인연', desc: '필요할 때 손 내미는 사람을 뜻하는 옛 이름이에요.', tip: '고마웠던 사람에게 짧은 안부를 먼저 보내 보세요.' },
+    '역마': { modern: '이동과 변화의 리듬', desc: '자리를 옮기며 활기를 얻는 성향을 가리켜요.', tip: '한 정거장 먼저 내려 새로운 길로 걸어 보세요.' },
+    '도화': { modern: '눈길을 끄는 표현력', desc: '사람들의 시선과 분위기를 잘 느끼는 감각이에요.', tip: '좋아하는 옷이나 사진으로 나를 표현해 보세요.' },
+    '화개': { modern: '혼자 깊어지는 몰입', desc: '조용히 파고들며 생각을 쌓는 성향을 가리켜요.', tip: '알림을 끄고 좋아하는 일에 30분만 써 보세요.' },
+    '공망': { modern: '비워 둔 여백', desc: '힘을 덜 주고 비워 두는 자리를 뜻하는 말이에요.', tip: '일정표에 아무것도 없는 칸을 하나 남겨 보세요.' },
+  },
+  tengodToday: {
+    '비견': { do: '내 속도로 할 수 있는 일부터 시작해 보세요.', rest: '혼자 다 하려는 마음은 잠시 내려놓아요.', talk: '오래 알고 지낸 친구와 걷는 길이 어울려요.' },
+    '겁재': { do: '함께하는 일의 순서와 몫을 먼저 정해 보세요.', rest: '남과 비교하는 일과 급한 결제는 잠깐 미뤄요.', talk: '여럿이 함께 몸을 움직이는 공간이 어울려요.' },
+    '식신': { do: '떠오른 생각을 글이나 그림으로 남겨 보세요.', rest: '완벽하게 다듬으려는 마음은 조금 쉬게 해요.', talk: '맛있는 밥을 앞에 둔 가벼운 수다가 어울려요.' },
+    '상관': { do: '익숙한 방식 하나를 작게 바꿔 보세요.', rest: '바로 받아치고 싶은 말은 한 번 더 읽어 봐요.', talk: '새 아이디어를 편히 꺼내는 자리가 어울려요.' },
+    '편재': { do: '미뤄 둔 연락이나 바깥일을 하나 처리해 보세요.', rest: '계획에 없던 지출은 하루만 기다려 봐요.', talk: '사람이 오가는 카페나 시장 구경이 어울려요.' },
+    '정재': { do: '가계부와 할 일 목록을 차례로 정리해 보세요.', rest: '작은 금액에 오래 마음 쓰는 일은 쉬어 가요.', talk: '조용한 책상에서 나누는 약속 이야기가 어울려요.' },
+    '편관': { do: '가장 부담되는 일 하나만 골라 끝내 보세요.', rest: '새 부탁을 바로 떠맡는 일은 한 템포 늦춰요.', talk: '믿는 사람에게 부담을 털어놓는 대화가 어울려요.' },
+    '정관': { do: '마감과 서류, 예약을 하나씩 확인해 보세요.', rest: '틀에 맞추느라 애쓰는 마음은 조금 풀어 줘요.', talk: '정돈된 공간에서 차분히 나누는 대화가 어울려요.' },
+    '편인': { do: '궁금했던 주제를 혼자 깊이 찾아보세요.', rest: '꼬리를 무는 생각은 메모하고 잠시 덮어 둬요.', talk: '도서관이나 조용한 골목이 어울려요.' },
+    '정인': { do: '배우고 싶던 것을 한 쪽만 읽어 보세요.', rest: '서둘러 결과를 내려는 마음은 쉬게 해 줘요.', talk: '조언을 구하고 고마움을 전하는 대화가 어울려요.' },
+  },
+  elNeed: {
+    '목': { action: '창문을 열고 화분이나 가로수를 바라보세요.', colorHint: '초록 소품 하나와 나무가 많은 길이 어울려요.' },
+    '화': { action: '볕이 드는 자리에서 따뜻한 차를 마셔 보세요.', colorHint: '따뜻한 주황빛 소품과 볕 좋은 한낮 산책이 어울려요.' },
+    '토': { action: '발걸음을 느끼며 동네를 한 바퀴 걸어 보세요.', colorHint: '베이지·황토빛 소품과 익숙한 동네 길이 어울려요.' },
+    '금': { action: '책상 위 물건을 세 개만 골라 정리해 보세요.', colorHint: '흰색이나 은색 소품과 탁 트인 길이 어울려요.' },
+    '수': { action: '물 한 잔을 천천히 마시며 숨을 골라 보세요.', colorHint: '남색 소품과 물소리 들리는 저녁 길이 어울려요.' },
+  },
+  monthPreview: {
+    '비견': '내 속도를 다시 맞추고 기준을 세워 보는 달이에요.',
+    '겁재': '함께하는 사람과 몫과 순서를 맞춰 보는 달이에요.',
+    '식신': '떠오른 생각을 편하게 꺼내 보는 달이에요.',
+    '상관': '익숙한 방식을 조금씩 바꿔 보는 달이에요.',
+    '편재': '바깥 활동과 만남을 넓혀 보는 달이에요.',
+    '정재': '생활비와 할 일을 차곡차곡 정리하는 달이에요.',
+    '편관': '할 일을 줄이고 하나에 집중해 보는 달이에요.',
+    '정관': '약속과 규칙을 챙기며 일상을 다듬는 달이에요.',
+    '편인': '혼자 생각하고 파고드는 시간을 늘려 보는 달이에요.',
+    '정인': '배우고 쉬면서 천천히 채워 가는 달이에요.',
+  },
+};
+
 const NOTICE = '이 기기에서 계산했고, 설명 문장은 AI의 도움을 받아 미리 썼어요. 재미로 보는 참고용이며 결과를 보장하지 않아요. 건강·법률·투자처럼 중요한 결정의 근거로 쓰지 마세요.';
 const PUBLIC_BASE_URL = 'https://dk8shorty-commits.github.io/ohaeng-calendar/';
 
@@ -273,8 +332,29 @@ function renderResult() {
   $('shareMsg').textContent = '';
   $('shareBox').hidden = true;
   $('shareUrlInput').value = buildShareUrl(mon);
-  $('meRow').innerHTML = `<span class="el"><span style="background:${EL_INFO[me].color}"></span>${EL_INFO[me].name} 일간 · ${S.STEM[myStem]}(${S.STEM_H[myStem]})</span>` +
+  const stemName = S.STEM[myStem];
+  const prof = COPY.ilgan[stemName];
+  const nowDate = new Date();
+  const nowCalc = S.calc({ y: nowDate.getFullYear(), m: nowDate.getMonth() + 1, d: nowDate.getDate(), hh: 12, mi: 0, unknown: true, lon: 127.5, solarTime: false, late: false });
+  const daysToTerm = Math.max(0, Math.ceil((nowCalc.term.nextAt - nowDate.getTime()) / 86400000));
+  const termChip = daysToTerm === 0 ? `오늘 절기 · ${nowCalc.term.next}` : `다음 절기 ${nowCalc.term.next} D-${daysToTerm}`;
+
+  $('meRow').innerHTML = `<span class="el"><span style="background:${EL_INFO[me].color}"></span>${EL_INFO[me].name} 일간 · ${stemName}(${S.STEM_H[myStem]}) · ${r.animal}띠</span>` +
     `<span class="fine">${b.lunar ? `음력 ${b.m}.${b.d} → 양력 ${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}` : `${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}`}${b.unknown ? ' · 시각 모름' : ' · ' + b.sinjiName}</span>`;
+
+  /* ① 정체성 요약 */
+  $('meProfile').hidden = false;
+  $('meProfile').innerHTML =
+    `<div class="profile-sym">${prof.symbol}</div>` +
+    `<p class="profile-sum">${prof.summary}</p>` +
+    `<div class="profile-meta">` +
+      `<span class="mini-chip">돕는 기운 <b>${EL_INFO[r.use].name}·${EL_INFO[r.sup].name}</b></span>` +
+      `<span class="mini-chip">${termChip}</span>` +
+    `</div>` +
+    `<ul class="profile-notes">` +
+      `<li><b>잘 살릴 때</b>${prof.strength}</li>` +
+      `<li><b>쉬어 갈 때</b>${prof.pause}</li>` +
+    `</ul>`;
 
   $('weekDays').innerHTML = week.map(w => `
     <li class="day${w.isToday ? ' today' : ''}">
@@ -285,15 +365,76 @@ function renderResult() {
 
   const today = week.find(w => w.isToday) || week[0];
   const dayLabel = hasToday ? '오늘' : '월요일';
+  const td = COPY.tengodToday[today.rel];
+  $('todayDetail').hidden = false;
+  $('todayDetail').innerHTML =
+    `<div class="td-head"><b>${dayLabel}의 실천 3줄</b> · ${today.rel} (${today.kw})</div>` +
+    `<div class="td-grid">` +
+      `<div class="td-row"><span class="td-lbl">잘 맞는 일</span><span class="td-txt">${td.do}</span></div>` +
+      `<div class="td-row"><span class="td-lbl">쉴 일</span><span class="td-txt">${td.rest}</span></div>` +
+      `<div class="td-row"><span class="td-lbl">공간·대화</span><span class="td-txt">${td.talk}</span></div>` +
+    `</div>`;
+
   const dEl = today.dir;
+  const needInfo = COPY.elNeed[EL_INFO[r.use].name];
   $('todayChips').innerHTML =
     `<span class="chip">${dayLabel} 산책 방향 · <b>${EL_INFO[dEl].dir}</b></span>` +
     `<span class="chip">어울리는 시간 · <b>${EL_INFO[dEl].hour}</b></span>`;
+  $('elNeedLine').hidden = false;
+  $('elNeedLine').innerHTML = `<b>${EL_INFO[r.use].name} 기운 채우기</b> · ${needInfo.action} ${needInfo.colorHint}`;
+
+  /* ③ 오행 분포 5막대 (% 숫자는 점수로 보이지 않게 감추고 길이·말로만) */
+  const maxPct = Math.max(...r.pct, 1);
+  const balKey = (r.help >= 45 && r.help <= 55) ? 'middle' : (r.strong ? 'strong' : 'soft');
+  const bal = COPY.balance[balKey];
+  $('elCard').hidden = false;
+  $('balanceBadge').textContent = bal.label;
+  $('elBars').innerHTML = r.pct.map((v, i) => {
+    const w = Math.max(4, Math.round((v / maxPct) * 100));
+    const lv = v >= 28 ? '많음' : v >= 15 ? '보통' : v > 0.5 ? '적음' : '없음';
+    return `<li class="el-bar-row"><span class="el-bar-name">${EL_INFO[i].name}</span><div class="el-track"><div class="el-fill e${i}" style="width:${w}%"></div></div><span class="el-bar-lv">${lv}</span></li>`;
+  }).join('');
+  $('balanceDesc').textContent = bal.desc;
+  $('balanceTip').textContent = bal.tip;
+  $('elHelpLine').innerHTML = `돕는 기운은 <b>${EL_INFO[r.use].name}(용신)</b>과 <b>${EL_INFO[r.sup].name}(희신)</b>으로 봤어요. 계절과 기운 구성에 따라 산책 방향·시간 제안의 근거가 돼요.`;
+
+  /* ⑤ 접이식 원국 + 신살 순화 배지 최대 2개 */
+  const pLabels = ['연주', '월주', '일주', '시주'];
+  $('pillarsWrap').hidden = false;
+  $('pillarsWrap').innerHTML =
+    `<div class="fine">내 원국 (${r.pil.length}기둥)</div>` +
+    `<div class="pillars-grid p${r.pil.length}">` +
+    r.pil.map((q, i) => `<div class="pil-box"><div class="p-lbl">${pLabels[i]}</div><div class="p-han">${S.STEM_H[q.s]}${S.BR_H[q.b]}</div><div class="p-kor">${S.STEM[q.s]}${S.BR[q.b]}</div></div>`).join('') +
+    `</div>`;
+
+  const ss = S.sinsal(r).slice(0, 2);
+  if (ss.length) {
+    $('sinsalWrap').hidden = false;
+    $('sinsalWrap').innerHTML =
+      `<div class="fine">눈여겨볼 결 (맛보기 최대 2개)</div>` +
+      ss.map(item => {
+        const info = COPY.sinsal[item.name];
+        return `<div class="sinsal-item"><span class="sinsal-badge">${info.modern}</span>${info.desc} ${info.tip}</div>`;
+      }).join('') +
+      `<div class="sinsal-note">옛 이름(${ss.map(x => x.name).join('·')})을 쉽게 풀어 쓴 참고용으로, 있고 없음이 좋고 나쁨은 아니에요.</div>`;
+  } else {
+    $('sinsalWrap').hidden = true;
+  }
+
+  /* ⑦ 2027년 1·2월 미리보기 + 3~12월 잠금 티저 */
+  const teaserMonths = [1, 2].map(m => {
+    const mc = S.calc({ y: 2027, m, d: 15, hh: 12, mi: 0, unknown: true, lon: 127.5, solarTime: false, late: false });
+    const mp = mc.pil[1];
+    const tg = S.tenGod(myStem, mp.s);
+    return `<li class="teaser-item"><div class="teaser-top"><span class="teaser-mon">2027년 ${m}월 · ${S.STEM[mp.s]}${S.BR[mp.b]}월</span><span class="teaser-tg">${tg}</span></div><p class="teaser-line">${COPY.monthPreview[tg]}</p></li>`;
+  }).join('');
+  $('yearTeaser').hidden = false;
+  $('teaserList').innerHTML = teaserMonths;
 
   $('rNote').textContent = b.unknown
     ? '시각을 넣지 않아 시주를 뺐어요. 방향과 시간은 참고로만 봐 주세요. 방향은 지금 있는 곳을 기준으로 한 산책 제안이에요.'
     : '방향과 시간은 지금 있는 곳을 기준으로 한 산책 제안이에요.';
-  $('rBasis').textContent = '시각은 시진(2시간) 가운데 시각으로 계산했어요. 절기와 음력은 천문 계산으로, 일주는 자정에 바뀌는 기준(야자시)으로 계산해요. 일간과 그날 천간의 관계만 본 가벼운 달력이에요.';
+  $('rBasis').textContent = '시각은 시진(2시간) 가운데 시각으로 계산했어요. 절기와 음력은 천문 계산으로, 일주는 자정에 바뀌는 기준(야자시)으로 계산해요. 주간 달력은 일간과 그날 천간의 관계만 본 가벼운 달력이에요.';
   $('rNotice').textContent = NOTICE;
 
   renderCard({ b, r, myStem, me, week, today, dayLabel });

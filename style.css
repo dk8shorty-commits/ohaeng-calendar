@@ -123,7 +123,7 @@ p { margin: 0; }
 /* 설명 줄은 점 아래까지 넓게 쓴다 */
 .body { grid-column: 2 / -1; grid-row: 1; min-width: 0; }
 .dot { grid-column: 3; grid-row: 1; }
-.rel { display: block; padding-right: 40px; font-size: 16.5px; font-weight: 700; line-height: 1.4; letter-spacing: -.01em; }
+.rel { display: block; padding-right: 46px; font-size: 16.5px; font-weight: 700; line-height: 1.4; letter-spacing: -.01em; }
 .rel strong { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .line { margin-top: 5px; font-size: 15px; line-height: 1.6; color: var(--soft); text-wrap: pretty; }
 
@@ -298,6 +298,73 @@ details p { padding-bottom: 12px; }
 /* 맛보기: 뜯어낸 달력 한 장 */
 .samplepage { margin-top: 26px; padding: 0 16px 18px; font-size: 16px; line-height: 1.75; background: var(--wash); border: 1px solid var(--line); border-radius: 6px; }
 .samplepage b { display: block; margin: -1px -17px 16px; padding: 10px 17px; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--band-ink); background: var(--band); border-radius: 6px 6px 0 0; }
+
+/* ── 정체성 요약 · 오늘 3줄 · 오행 막대 · 2027 티저 ── */
+.profile-card {
+  margin-top: 12px; padding: 14px var(--pad);
+  background: var(--sheet); border: 1px solid var(--edge); border-radius: 10px;
+}
+.profile-sym { font-family: var(--title); font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.profile-sum { margin-top: 5px; font-size: 14.5px; color: var(--soft); line-height: 1.55; }
+.profile-meta { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; }
+.mini-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+  font-size: 12.5px; border-radius: 999px; background: var(--wash); border: 1px solid var(--edge); color: var(--soft);
+}
+.mini-chip b { color: var(--ink); font-weight: 600; }
+.profile-notes { margin: 10px 0 0; padding: 9px 0 0; border-top: 1px solid var(--line); list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--soft); line-height: 1.5; }
+.profile-notes li b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+
+.today-detail { padding: 13px var(--pad); background: var(--wash); border-bottom: 1px solid var(--line); }
+.td-head { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.td-head b { color: var(--ink); font-weight: 700; }
+.td-grid { display: flex; flex-direction: column; gap: 6px; }
+.td-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 14px; line-height: 1.5; }
+.td-lbl { font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.td-txt { color: var(--soft); }
+
+.need-line { margin: 0; padding: 11px var(--pad); font-size: 13.5px; line-height: 1.55; color: var(--soft); background: var(--wash); border-top: 1px solid var(--line); }
+.need-line b { color: var(--ink); font-weight: 600; }
+
+.el-card, .teaser-card { margin-top: 20px; }
+.el-bars { list-style: none; margin: 0; padding: 14px var(--pad) 10px; display: flex; flex-direction: column; gap: 9px; }
+.el-bar-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 40px; gap: 10px; align-items: center; }
+.el-bar-name { font-size: 13.5px; font-weight: 700; color: var(--ink); text-align: center; }
+.el-track { height: 11px; background: var(--wash); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+.el-fill { height: 100%; border-radius: 999px; }
+.el-fill.e0 { background: var(--wood); }
+.el-fill.e1 { background: var(--fire); }
+.el-fill.e2 { background: var(--earth); }
+.el-fill.e3 { background: var(--metal); }
+.el-fill.e4 { background: var(--water); }
+.el-bar-lv { font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap; }
+.el-desc { padding: 4px var(--pad) 0; font-size: 14px; color: var(--soft); line-height: 1.55; }
+.el-tip { padding: 4px var(--pad) 0; font-size: 13.5px; color: var(--ink); line-height: 1.5; }
+.el-help { padding: 10px var(--pad) 14px; font-size: 13px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--line); margin: 10px 0 0; }
+.el-help b { color: var(--ink); font-weight: 600; }
+
+.pillars-wrap { padding: 4px var(--pad) 10px; }
+.pillars-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.pillars-grid.p3 { grid-template-columns: repeat(3, 1fr); }
+.pil-box { background: var(--wash); border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; text-align: center; }
+.pil-box .p-lbl { font-size: 11.5px; color: var(--muted); }
+.pil-box .p-han { margin-top: 3px; font-family: var(--title); font-size: 18px; color: var(--ink); line-height: 1.25; }
+.pil-box .p-kor { font-size: 12px; color: var(--soft); margin-top: 1px; }
+.sinsal-wrap { padding: 10px var(--pad) 10px; border-top: 1px dashed var(--line); }
+.sinsal-item { margin-top: 6px; font-size: 13px; color: var(--soft); line-height: 1.5; }
+.sinsal-badge {
+  display: inline-block; padding: 1px 8px; margin-right: 6px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--wash); border: 1px solid var(--edge); color: var(--ink);
+}
+.sinsal-note { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+.teaser-list { list-style: none; margin: 0; padding: 0; }
+.teaser-item { padding: 12px var(--pad); border-bottom: 1px solid var(--line); }
+.teaser-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.teaser-mon { font-family: var(--title); font-size: 16px; font-weight: 700; color: var(--ink); }
+.teaser-tg { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--wash); border: 1px solid var(--edge); color: var(--soft); }
+.teaser-line { margin-top: 4px; font-size: 14px; color: var(--soft); line-height: 1.5; }
+.locked-months { padding: 12px var(--pad) 14px; font-size: 13px; color: var(--muted); background: var(--wash); line-height: 1.5; border-radius: 0 0 8px 8px; }
 
 @media (min-width: 640px) {
   #app { padding-top: 48px; }
