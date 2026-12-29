@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dk8shorty-commits.github.io/ohaeng-calendar/sitemap.xml
