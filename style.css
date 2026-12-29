@@ -179,12 +179,14 @@ h2 { font-size: 26px; font-weight: 700; color: var(--ink); }
 
 /* ── 버튼 & 링크 ── */
 .stack { display: flex; flex-direction: column; gap: 10px; }
-.primary, .secondary, .choice, .gold-btn {
+.primary, .secondary, .choice, .gold-btn, .btn, .btn-primary {
   display: flex; align-items: center; justify-content: center; text-align: center;
   width: 100%; min-height: 48px; padding: 0 18px; border-radius: 10px;
   font-size: 15.5px; font-weight: 700; text-decoration: none;
 }
-.primary { background: var(--cta); color: var(--cta-ink); }
+.primary, .btn-primary { background: var(--cta); color: var(--cta-ink); }
+.btn-primary { cursor: pointer; }
+.btn-primary:active { transform: scale(.99); }
 .secondary { background: var(--sheet); color: var(--ink); border: 1px solid var(--edge); }
 .gold-btn { background: var(--gold); color: var(--night); }
 .choice { background: var(--sheet); color: var(--ink); border: 1.5px solid var(--edge); }
@@ -484,6 +486,9 @@ button.c-cell:active { transform: scale(.96); }
   background: var(--wash); border-left: 3px solid var(--gold-deep); border-radius: 6px;
 }
 .plus-sheet .note { padding: 12px 0 0; }
+.plus-cta { margin: 0 0 16px; padding: 14px var(--pad) 16px; }
+.plus-cta .stack { gap: 8px; }
+.plus-cta .btn-primary { min-height: 54px; font-size: 16.5px; box-shadow: 0 6px 16px var(--shade); }
 
 /* ── 평생 대운 흐름 그래프 (상징 그래프) ── */
 .daeun-card { padding: 16px var(--pad) 18px; }

@@ -158,7 +158,7 @@ const COPY = {
   product_pitch: {
     'title': '나의 2027 열두 달 달력',
     'subtitle': '사주 대운과 베딕 대운을 나란히 놓고, 2027년 열두 달을 내 속도에 맞게 쓰는 달력이에요.',
-    'price_label': '5,900원 (예정)',
+    'price_label': '5,900원',
     'volume_label': '총 36쪽 · 4쪽 샘플 공개',
     'toc': [
       '표지 · 사용법 · 내 사주 요약 (3쪽)',
