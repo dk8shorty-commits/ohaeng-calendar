@@ -4,6 +4,48 @@
 const S = window.Saju;
 const $ = id => document.getElementById(id);
 
+/* ---------- GoatCounter 익명 전환 이벤트 ----------
+   고정 문자열 키만 전송한다. 생년월일·시각·성별·일간·오행 같은 개인 입력값은 경로·제목·파라미터 어디에도 넣지 않는다.
+   count.js가 없거나 차단된 환경(로컬·광고차단)에서는 조용히 넘어가 콘솔 에러를 만들지 않는다. */
+const GC_HOST = 'dk8shorty-commits.github.io';
+const GC_EVENT_KEYS = ['hero_cta', 'result_view', 'tab_2027', 'buy_click', 'scroll_50', 'scroll_90'];
+let gcLoading = false;
+const gcEventQueue = [];
+const scrollEventFired = { 50: false, 90: false };
+
+function trackEvent(key) {
+  if (GC_EVENT_KEYS.indexOf(key) === -1) return; // 화이트리스트의 고정 키만 전송
+  try {
+    if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+      window.goatcounter.count({ path: key, title: key, event: true });
+      return;
+    }
+  } catch (_) {}
+  if (gcLoading && window.location.hostname === GC_HOST) gcEventQueue.push(key);
+}
+
+/* 스크롤 깊이: 지금 화면의 스크롤 가능 구간(scrollHeight - viewport)을 기준으로 50%·90% 도달 시 세션당 1번 */
+function trackScrollDepth() {
+  try {
+    const doc = document.documentElement;
+    const scrollable = doc.scrollHeight - window.innerHeight;
+    if (scrollable <= 0) return;
+    const ratio = window.scrollY / scrollable;
+    if (!scrollEventFired[50] && ratio >= 0.5) { scrollEventFired[50] = true; trackEvent('scroll_50'); }
+    if (!scrollEventFired[90] && ratio >= 0.9) { scrollEventFired[90] = true; trackEvent('scroll_90'); }
+  } catch (_) {}
+}
+function bindScrollTracking() {
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    const run = () => { ticking = false; trackScrollDepth(); };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+    else setTimeout(run, 80);
+  }, { passive: true });
+}
+
 /* 오행 다섯: 이름, 산책 방향, 생활 시간대, 색(기존 유지), 엠블럼 파일 */
 const EL_INFO = [
   { name: '목', dir: '동쪽', hour: '오전 7~9시', color: '#2f7653', img: 'assets/el-wood.webp' },
@@ -532,6 +574,7 @@ function submit(e) {
   const dest = pendingTab || (targetWeekMon ? 'week' : 'month');
   pendingTab = null;
   switchTab(dest);
+  trackEvent('result_view');
 }
 
 /* ---------- 절기 해설 찾기 (12월·1월·2월) ---------- */
@@ -1339,7 +1382,7 @@ function init() {
     }
   });
 
-  $('goInput').onclick = () => { pendingTab = null; resetForm(); show('scr-input'); };
+  $('goInput').onclick = () => { trackEvent('hero_cta'); pendingTab = null; resetForm(); show('scr-input'); };
   $('backHome').onclick = () => show('scr-home');
   $('calSolar').onclick = () => setCal('solar');
   $('calLunar').onclick = () => setCal('lunar');
@@ -1372,8 +1415,13 @@ function init() {
   $('minorBack').onclick = () => { clearState(); pendingTab = null; resetForm(); show('scr-home'); };
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tab === 'year') trackEvent('tab_2027');
+      switchTab(btn.dataset.tab);
+    });
   });
+  $('littlyBuyBtn').addEventListener('click', () => trackEvent('buy_click'));
+  bindScrollTracking();
   syncUnknown();
 
   /* 라이브 GitHub Pages에서만 무쿠키 익명 방문 집계 (생년월일·시각 미전송, 미니앱·로컬 제외) */
@@ -1390,13 +1438,20 @@ function init() {
       gc.dataset.goatcounter = 'https://ohaengcal.goatcounter.com/count';
       gc.async = true;
       gc.src = 'https://gc.zgo.at/count.js';
+      gcLoading = true;
       gc.onload = () => {
+        gcLoading = false;
         try {
           if (window.goatcounter && typeof window.goatcounter.count === 'function') {
             window.goatcounter.count({ path: safePath, title: '이번 주 오행 달력' });
+            while (gcEventQueue.length) {
+              const key = gcEventQueue.shift();
+              window.goatcounter.count({ path: key, title: key, event: true });
+            }
           }
         } catch (_) {}
       };
+      gc.onerror = () => { gcLoading = false; gcEventQueue.length = 0; };
       document.head.appendChild(gc);
     }
   } catch (_) {}
