@@ -599,3 +599,68 @@ button.c-cell:active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ── 2026-12-30 신년 확장 패치: 2027 티저 카드 · 비교표 · 안심 3줄 · 신년 카드 · 2027 고정 CTA ── */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.ny-teaser { margin-top: 18px; }
+.ny-body { padding: 14px var(--pad) 16px; }
+.ny-kicker { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--gold-deep); letter-spacing: .01em; }
+.ny-keyword { margin: 6px 0 0; font-family: var(--title); font-size: 21px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.ny-keyword-sub { margin: 6px 0 0; font-size: 14px; color: var(--soft); line-height: 1.55; }
+.ny-strip { margin-top: 14px; padding: 8px 6px 4px; background: var(--wash); border: 1px solid var(--line); border-radius: 12px; }
+.ny-strip svg { display: block; width: 100%; height: auto; }
+.ny-strip text.ny-n-ink { fill: var(--ink); }
+.ny-strip text.ny-n-mute { fill: var(--muted); }
+.ny-strip text.ny-n-tg { fill: var(--gold-deep); }
+.ny-strip rect.ny-n-lockbar { fill: var(--line); }
+.ny-strip .ny-n-lockstroke { stroke: var(--muted); fill: none; stroke-width: 1.7; stroke-linecap: round; }
+.ny-strip-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.ny-actions { margin-top: 14px; }
+.ny-share-msg { text-align: center; min-height: 18px; margin-top: 8px; }
+.ny-card-wrap { margin-top: 12px; }
+.ny-card-wrap img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 6px 20px var(--shade); }
+.ny-card-wrap .primary { margin-top: 10px; }
+.ny-card-hint { text-align: center; margin-top: 6px; }
+.ny-note { margin-top: 12px; }
+
+.cmp-card { margin-bottom: 16px; }
+.cmp-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cmp-table th, .cmp-table td { padding: 9px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); word-break: keep-all; line-height: 1.45; }
+.cmp-table thead th { font-size: 12.5px; font-weight: 700; background: var(--wash); color: var(--soft); }
+.cmp-table thead th:nth-child(3) { color: var(--gold-deep); }
+.cmp-table tbody th { width: 54px; font-size: 11.5px; font-weight: 700; color: var(--gold-deep); padding-left: var(--pad); }
+.cmp-table td { width: calc((100% - 54px) / 2); font-size: 12px; color: var(--soft); }
+.cmp-table td + td { color: var(--ink); }
+.cmp-table td b { font-weight: 700; color: var(--gold-deep); }
+.cmp-table tr:last-child th, .cmp-table tr:last-child td { border-bottom: 0; }
+
+.trust-list { list-style: none; margin: 0 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--wash); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; }
+.trust-list li { position: relative; padding-left: 18px; font-size: 12.5px; font-weight: 600; color: var(--ink); line-height: 1.45; }
+.trust-list li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--gold-deep); font-weight: 700; }
+
+#scr-result.year-active { padding-bottom: 86px; }
+.year-sticky {
+  position: fixed; left: 0; right: 0; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); z-index: 35;
+  padding: 10px 12px 8px;
+  background: linear-gradient(180deg, rgba(16, 24, 43, 0), rgba(16, 24, 43, .9) 42%);
+  pointer-events: none;
+}
+.year-sticky-in {
+  pointer-events: auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  max-width: 480px; margin: 0 auto; padding: 7px 8px 7px 14px; border-radius: 12px;
+  background: var(--band); color: var(--band-ink);
+  border: 1px solid rgba(217, 180, 106, .45); box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+}
+.ys-text { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ys-text b { color: var(--gold); font-weight: 700; }
+.ys-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 0 18px; border-radius: 9px;
+  background: var(--gold); color: var(--night);
+  font-size: 14.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+@media (min-width: 600px) {
+  .year-sticky { left: 50%; right: auto; width: 100%; max-width: 480px; transform: translateX(-50%); }
+}

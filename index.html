@@ -196,6 +196,36 @@
 
     <!-- 탭 4: 2027 (무료 대운 그래프 + 연간 미리보기 + 1월 통째로 펼치기 + 안내) -->
     <div id="panel-year" class="tab-panel" hidden>
+      <!-- 무료 vs 36쪽 비교 미니 표 -->
+      <div class="sheet cmp-card" id="cmpCard">
+        <div class="sheet-top">
+          <span class="range">무료 vs 36쪽 달력</span>
+          <span class="badge">한눈에 비교</span>
+        </div>
+        <table class="cmp-table" aria-label="무료와 36쪽 달력 비교">
+          <thead>
+            <tr><th scope="col"><span class="sr-only">항목</span></th><th scope="col">무료</th><th scope="col">36쪽 달력</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">보이는 범위</th>
+              <td>오늘 · 이번 주 · 이번 달<br>2027 1~2월 미리보기</td>
+              <td>2027 12개월 전체 해설<br>· 총 36쪽</td>
+            </tr>
+            <tr>
+              <th scope="row">파일 · 인쇄</th>
+              <td>화면에서 바로 보기</td>
+              <td>A4 인쇄용 PDF 생성기 ZIP<br>· 사용 기기/인쇄 안내</td>
+            </tr>
+            <tr>
+              <th scope="row">가격</th>
+              <td>0원</td>
+              <td><b>5,900원</b> · 월 492원꼴</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="sheet daeun-card" id="daeunCard">
         <div class="sheet-top">
           <span class="range">내 사주 대운 흐름</span>
@@ -264,6 +294,33 @@
       <div id="yearPlusSlot" style="margin-top:16px"></div>
     </div>
 
+    <!-- 결과 화면 하단: 2027 정미년 개인화 티저 카드 (2027 탭을 누르지 않아도 보임) -->
+    <div class="sheet ny-teaser" id="nyTeaser" hidden>
+      <div class="sheet-top">
+        <span class="range">2027 정미년 · 내 일간 기준</span>
+        <span class="badge" id="nyTeaserBadge">1·2월 무료</span>
+      </div>
+      <div class="ny-body">
+        <p class="ny-kicker" id="nyKicker"></p>
+        <p class="ny-keyword" id="nyKeyword"></p>
+        <p class="ny-keyword-sub" id="nyKeywordSub"></p>
+        <div class="ny-strip" id="nyStrip"></div>
+        <p class="ny-strip-note" id="nyStripNote"></p>
+        <div class="stack ny-actions">
+          <button type="button" class="gold-btn" id="nyOpen2027">5,900원 · 36쪽 만들기 (월 492원꼴)</button>
+          <a class="secondary" id="nySampleBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.html" target="_blank" rel="noopener">4쪽 샘플 보기</a>
+          <button type="button" class="secondary" id="nyShareBtn">신년 카드 저장 · 공유</button>
+        </div>
+        <p class="fine ny-share-msg" id="nyShareMsg" aria-live="polite"></p>
+        <div class="ny-card-wrap" id="nyCardWrap" hidden>
+          <img id="nyCardImg" alt="2027 정미년 신년 카드 (띠·일간·오행 대표 기운·한 줄 키워드)">
+          <a class="primary" id="nyCardSave" download="2027-정미년-신년카드.png" href="#">카드 이미지 저장</a>
+          <p class="fine ny-card-hint">휴대폰에서는 카드를 길게 눌러 저장할 수도 있어요.</p>
+        </div>
+        <p class="fine ny-note">2027 정미년은 입춘(2027-02-04)부터 시작돼요. 재미로 보는 참고용입니다.</p>
+      </div>
+    </div>
+
     <p class="fine" style="margin-top:18px" id="rNotice"></p>
   </section>
 
@@ -272,6 +329,11 @@
     <div class="plus-content" id="plusContent">
       <div class="sheet plus-cta" id="plusCta">
         <div class="stack">
+          <ul class="trust-list" id="trustList" aria-label="구매 전 안심 안내">
+            <li>생년월일 서버 미저장 (내 기기 로컬 생성)</li>
+            <li>결제 즉시 HTML·PDF 생성기 ZIP 다운로드</li>
+            <li>단건 5,900원 · 자동결제 없음 · 환불 기준은 아래 안내 참고</li>
+          </ul>
           <a class="btn btn-primary" id="littlyBuyBtn" href="https://litt.ly/ohaengcal/sale/ZDVE91l" target="_blank" rel="noopener noreferrer">5,900원 · 36쪽 달력 구매하기</a>
           <a class="secondary" id="sampleHtmlBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.html" target="_blank" rel="noopener">4쪽 샘플 미리보기 열기</a>
           <a class="secondary" id="samplePdfBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.pdf" target="_blank" rel="noopener">인쇄용 4쪽 샘플 PDF</a>
@@ -358,6 +420,14 @@
     <span>2027</span>
   </button>
 </nav>
+
+<!-- 2027 탭에서만 보이는 모바일 하단 고정 구매 CTA -->
+<div id="yearStickyCta" class="year-sticky" hidden>
+  <div class="year-sticky-in">
+    <span class="ys-text"><b>5,900원</b> · 36쪽 · 월 492원꼴</span>
+    <a class="ys-btn" id="yearStickyBuy" href="https://litt.ly/ohaengcal/sale/ZDVE91l" target="_blank" rel="noopener noreferrer">구매하기</a>
+  </div>
+</div>
 </div>
 
 <script src="saju.js"></script>

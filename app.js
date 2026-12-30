@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
    고정 문자열 키만 전송한다. 생년월일·시각·성별·일간·오행 같은 개인 입력값은 경로·제목·파라미터 어디에도 넣지 않는다.
    count.js가 없거나 차단된 환경(로컬·광고차단)에서는 조용히 넘어가 콘솔 에러를 만들지 않는다. */
 const GC_HOST = 'dk8shorty-commits.github.io';
-const GC_EVENT_KEYS = ['hero_cta', 'result_view', 'tab_2027', 'buy_click', 'scroll_50', 'scroll_90'];
+const GC_EVENT_KEYS = ['hero_cta', 'result_view', 'tab_2027', 'buy_click', 'scroll_50', 'scroll_90', 'sample_click', 'share_click'];
 let gcLoading = false;
 const gcEventQueue = [];
 const scrollEventFired = { 50: false, 90: false };
@@ -173,6 +173,19 @@ const COPY = {
     '편인': '혼자 생각하고 파고드는 시간을 늘려 보는 달이에요.',
     '정인': '배우고 쉬면서 천천히 채워 가는 달이에요.',
   },
+  /* 2027 정미년(연간 정·丁)이 내 일간에 들어오는 십성 10종 — 한 줄 키워드와 한 줄 설명 */
+  year2027Keyword: {
+    '비견': { kw: '내 걸음을 맞추는 2027', line: '나와 닮은 기운이 두 번 서는 해예요. 내 기준으로 미뤄 둔 일 하나를 끝내 보세요.' },
+    '겁재': { kw: '몫과 순서를 나누는 2027', line: '여럿의 속도가 한데 섞이는 해예요. 함께하는 일은 순서와 몫을 먼저 적어 두면 편해요.' },
+    '식신': { kw: '편하게 꺼내 보는 2027', line: '떠오른 생각을 말과 손으로 꺼내기 편한 해예요. 잘하려는 마음보다 즐기는 마음을 앞에 둬요.' },
+    '상관': { kw: '작게 바꿔 보는 2027', line: '익숙한 방식이 새롭게 보이는 해예요. 큰 변화보다 작은 실험이 잘 어울려요.' },
+    '편재': { kw: '바깥으로 한 걸음, 2027', line: '만남과 움직임을 넓혀 보기 어울리는 해예요. 갈 곳과 쉴 날을 함께 정해 두면 든든해요.' },
+    '정재': { kw: '차곡차곡 정리하는 2027', line: '작은 일을 꾸준히 쌓기 좋은 해예요. 고정비와 할 일을 한 장에 적어 보세요.' },
+    '편관': { kw: '하나에 집중하는 2027', line: '해야 할 일이 또렷하게 다가오는 해예요. 가짓수를 줄이면 숨 돌릴 틈이 생겨요.' },
+    '정관': { kw: '약속과 일상을 다듬는 2027', line: '정해진 틀 안에서 리듬을 찾기 편한 해예요. 작은 약속을 지키는 일이 하루를 받쳐 줘요.' },
+    '편인': { kw: '조용히 파고드는 2027', line: '혼자 생각을 깊게 이어 가기 좋은 해예요. 궁금한 주제 하나면 충분해요.' },
+    '정인': { kw: '천천히 채우는 2027', line: '배우고 쉬는 일이 나란히 어울리는 해예요. 나를 돌보는 시간을 일정에 먼저 넣어 봐요.' },
+  },
   month_page: {
     '비견': { 'headline': '내 걸음 맞추기', 'overview': '나와 닮은 기운이 들어와 내 기준을 살피기 좋은 달이에요. 서두르기보다 내 걸음부터 맞춰 봐요.', 'focus': ['미뤄 둔 일 중 하나를 내 방식으로 끝내 보세요.', '매일 같은 시간에 10분씩 나를 위해 써 보세요.'], 'pause': '도움받을 일 하나는 곁의 사람에게 맡겨 봐요.', 'money_life': '나에게 쓰는 돈의 한도를 먼저 정해 두면 편해요.', 'question': '이번 달에 내 기준으로 고른 일은 무엇이었나요?' },
     '겁재': { 'headline': '몫과 순서 나누기', 'overview': '여럿의 속도가 한데 섞이는 달이에요. 함께 정한 순서가 있으면 마음이 한결 가벼워요.', 'focus': ['함께하는 일은 맡을 몫을 글로 적어 나눠 보세요.', '가족이나 동료의 일정을 먼저 한 번 물어보세요.'], 'pause': '남의 속도와 견주는 일은 잠깐 접어 두어요.', 'money_life': '나눠 낼 돈은 그날 바로 정리하면 개운해요.', 'question': '누구와 무엇을 나눴을 때 마음이 편했나요?' },
@@ -262,10 +275,17 @@ function setTabUi(tab) {
   });
 }
 
+function setYearSticky(on) {
+  const el = $('yearStickyCta');
+  if (el) el.hidden = !on;
+  const r = $('scr-result');
+  if (r) r.classList.toggle('year-active', !!on);
+}
+
 function show(id, opts) {
   const skipPush = opts && opts.skipPush;
   ['scr-home', 'scr-input', 'scr-result', 'scr-plus', 'scr-thanks', 'scr-minor'].forEach(s => { $(s).hidden = (s !== id); });
-  if (id !== 'scr-result') setTabUi('');
+  if (id !== 'scr-result') { setTabUi(''); setYearSticky(false); }
   if (!skipPush) pushNav(id);
   window.scrollTo(0, 0);
 }
@@ -294,6 +314,8 @@ function switchTab(tab, opts) {
   const titles = { today: '오늘의 기운', week: '이번 주 흐름', month: '이번 달 한 장', year: '2027 열두 달' };
   $('rTitle').textContent = titles[tab] || '오늘의 기운';
   setTabUi(tab);
+  setYearSticky(tab === 'year');
+  if ($('nyTeaser')) $('nyTeaser').hidden = (tab === 'year') || !state;
   if (!skipPush) pushNav('tab:' + tab);
   window.scrollTo(0, 0);
 }
@@ -523,6 +545,12 @@ function clearState() {
   $('monthMount').innerHTML = '';
   $('janFullWrap').innerHTML = '';
   $('janFullWrap').hidden = true;
+  if ($('nyTeaser')) $('nyTeaser').hidden = true;
+  if ($('nyCardImg')) $('nyCardImg').removeAttribute('src');
+  if ($('nyCardSave')) $('nyCardSave').setAttribute('href', '#');
+  if ($('nyCardWrap')) $('nyCardWrap').hidden = true;
+  if ($('nyShareMsg')) $('nyShareMsg').textContent = '';
+  setYearSticky(false);
 }
 function resetForm() {
   $('birthForm').reset();
@@ -899,6 +927,7 @@ function renderResult() {
 
   renderCard({ b, r, myStem, me, week, today, dayLabel });
   if (daeunSex) renderDaeun(daeunSex); else clearDaeunUI();
+  renderNyTeaser();
 }
 
 /* ---------- 평생 사주 대운 흐름 (상징 그래프 · 만 나이 · 비자극 단일 색조) ---------- */
@@ -1338,6 +1367,194 @@ function renderCard(data) {
   $('cardWrap').hidden = false;
 }
 
+/* ---------- 2027 정미년 개인화 티저 카드 (결과 화면 하단) ---------- */
+function nyYearInfo() {
+  const yc = S.calc({ y: 2027, m: 6, d: 15, hh: 12, mi: 0, unknown: true, lon: 127.5, solarTime: false, late: false });
+  return { s: yc.pil[0].s, b: yc.pil[0].b };
+}
+function nyMonths2027(myStem) {
+  const out = [];
+  for (let m = 1; m <= 12; m++) {
+    const mc = S.calc({ y: 2027, m, d: 15, hh: 12, mi: 0, unknown: true, lon: 127.5, solarTime: false, late: false });
+    const mp = mc.pil[1];
+    out.push({ m, gz: S.STEM[mp.s] + S.BR[mp.b], gzH: S.STEM_H[mp.s] + S.BR_H[mp.b], sEl: S.STEM_E[mp.s], tg: S.tenGod(myStem, mp.s) });
+  }
+  return out;
+}
+function buildNyStripSvg(months, r, me) {
+  const colW = 28, barW = 15, baseY = 92;
+  const W = colW * 12, H = 132;
+  const parts = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="2027년 1~12월 흐름 미리보기. 1~2월은 무료 공개, 3~12월은 잠금">`];
+  months.forEach((mo, i) => {
+    const cx = colW * i + colW / 2;
+    if (mo.m <= 2) {
+      const tier = (mo.sEl === r.use || mo.sEl === r.sup) ? 1 : (mo.sEl === me ? 0.72 : 0.46);
+      const h = Math.round(42 * tier) + 18;
+      parts.push(`<rect x="${cx - barW / 2}" y="${baseY - h}" width="${barW}" height="${h}" rx="5" fill="${EL_INFO[mo.sEl].color}"/>`);
+      parts.push(`<text x="${cx}" y="${baseY - h - 7}" text-anchor="middle" font-size="11" font-weight="700" class="ny-n-ink">${S.EL_H[mo.sEl]}</text>`);
+      parts.push(`<text x="${cx}" y="${baseY + 16}" text-anchor="middle" font-size="10.5" font-weight="700" class="ny-n-ink">${mo.m}월</text>`);
+      parts.push(`<text x="${cx}" y="${baseY + 30}" text-anchor="middle" font-size="9" class="ny-n-tg">${mo.tg}</text>`);
+    } else {
+      parts.push(`<rect x="${cx - barW / 2}" y="${baseY - 30}" width="${barW}" height="30" rx="5" class="ny-n-lockbar"/>`);
+      parts.push(`<path d="M ${cx - 3.6} ${baseY - 40} v -3 a 3.6 3.6 0 0 1 7.2 0 v 3" class="ny-n-lockstroke"/>`);
+      parts.push(`<rect x="${cx - 6}" y="${baseY - 40}" width="12" height="9" rx="2" class="ny-n-lockstroke"/>`);
+      parts.push(`<text x="${cx}" y="${baseY + 16}" text-anchor="middle" font-size="10.5" class="ny-n-mute">${mo.m}</text>`);
+      parts.push(`<text x="${cx}" y="${baseY + 30}" text-anchor="middle" font-size="8.5" class="ny-n-mute">잠금</text>`);
+    }
+  });
+  parts.push('</svg>');
+  return parts.join('');
+}
+function renderNyTeaser() {
+  if (!state) { $('nyTeaser').hidden = true; return; }
+  const { r, myStem, me } = state;
+  const y = nyYearInfo();
+  const yGz = S.STEM[y.s] + S.BR[y.b];
+  const yGzH = S.STEM_H[y.s] + S.BR_H[y.b];
+  const tg2027 = S.tenGod(myStem, y.s);
+  const kw = COPY.year2027Keyword[tg2027];
+  $('nyKicker').textContent = `2027 ${yGz}년(${yGzH}) · ${S.STEM[y.s]}(${S.STEM_H[y.s]})이 내게 ‘${tg2027}’`;
+  $('nyKeyword').textContent = kw.kw;
+  $('nyKeywordSub').textContent = kw.line;
+  const months = nyMonths2027(myStem);
+  $('nyStrip').innerHTML = buildNyStripSvg(months, r, me);
+  $('nyStripNote').textContent = '1·2월은 무료 공개, 3~12월은 36쪽 달력에 담겨 있어요. 막대 높이는 그달 천간 오행이 내게 돕는 기운(용신·희신)인지에 따른 가벼운 표시예요.';
+  $('nyTeaser').hidden = (currentTab === 'year');
+}
+
+/* ---------- 2027 신년 공유 카드 (1080×1350 · 띠·일간·오행 대표 기운·한 줄 키워드만, 생년월일 없음) ---------- */
+const NY_CARD_TITLE = '"Hahmlet", "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", "Batang", Georgia, serif';
+const NY_CARD_TEXT = '"Pretendard", "Noto Sans KR", "Noto Sans CJK KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+function renderNyShareCard() {
+  const { r, myStem, me } = state;
+  const y = nyYearInfo();
+  const yGz = S.STEM[y.s] + S.BR[y.b];
+  const tg2027 = S.tenGod(myStem, y.s);
+  const kw = COPY.year2027Keyword[tg2027];
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 1350;
+  const g = c.getContext('2d');
+  g.textBaseline = 'alphabetic';
+
+  /* 달밤 마당: 밤하늘 그라데이션 + 별 + 달 */
+  const sky = g.createLinearGradient(0, 0, 0, 1350);
+  sky.addColorStop(0, '#0B1222'); sky.addColorStop(0.52, '#10182B'); sky.addColorStop(1, '#1B2745');
+  g.fillStyle = sky; g.fillRect(0, 0, 1080, 1350);
+  let seed = 20270101;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  for (let i = 0; i < 110; i++) {
+    const x = rnd() * 1080, yy = rnd() * 900, rr = 0.8 + rnd() * 2.2, al = 0.18 + rnd() * 0.5;
+    g.fillStyle = `rgba(246, 235, 207, ${al.toFixed(2)})`;
+    g.beginPath(); g.arc(x, yy, rr, 0, Math.PI * 2); g.fill();
+  }
+  const mx = 800, my = 232, mr = 132;
+  const halo = g.createRadialGradient(mx, my, mr * 0.7, mx, my, mr * 2.3);
+  halo.addColorStop(0, 'rgba(230, 201, 135, 0.30)'); halo.addColorStop(1, 'rgba(230, 201, 135, 0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(mx, my, mr * 2.3, 0, Math.PI * 2); g.fill();
+  const moon = g.createRadialGradient(mx - 36, my - 40, 16, mx, my, mr);
+  moon.addColorStop(0, '#FBF3DC'); moon.addColorStop(0.68, '#EFDCAE'); moon.addColorStop(1, '#D9B46A');
+  g.fillStyle = moon; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+
+  /* 담장과 달항아리 실루엣 */
+  g.fillStyle = '#080E1C';
+  g.fillRect(0, 1158, 1080, 192);
+  for (let x = 0; x < 1080; x += 90) { g.beginPath(); g.arc(x + 45, 1158, 45, Math.PI, 0); g.fill(); }
+  g.fillStyle = '#D9B46A'; g.globalAlpha = 0.5; g.fillRect(0, 1156, 1080, 3); g.globalAlpha = 1;
+  g.fillStyle = '#EFE7D6';
+  g.beginPath(); g.ellipse(930, 1104, 64, 56, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#D8CFBA';
+  g.beginPath(); g.ellipse(930, 1052, 26, 9, 0, 0, Math.PI * 2); g.fill();
+
+  /* 상단 브랜드 */
+  g.textAlign = 'left';
+  g.fillStyle = '#D9B46A'; g.font = `700 28px ${NY_CARD_TEXT}`;
+  g.fillText('이번 주 오행 달력', 80, 100);
+  g.textAlign = 'right';
+  g.fillStyle = 'rgba(246, 235, 207, 0.85)'; g.font = `600 26px ${NY_CARD_TEXT}`;
+  g.fillText('2027 신년 카드', 1000, 100);
+
+  /* 제목 */
+  g.textAlign = 'left';
+  g.fillStyle = '#F6EBCF'; g.font = `700 112px ${NY_CARD_TITLE}`;
+  g.fillText(`2027 ${yGz}년`, 76, 364);
+  g.fillStyle = '#D9B46A'; g.font = `600 30px ${NY_CARD_TEXT}`;
+  g.fillText(`입춘(2027-02-04)부터 시작하는 ${S.STEM_H[y.s]}${S.BR_H[y.b]}의 해`, 82, 426);
+
+  /* 한지 카드 */
+  roundRect(g, 72, 500, 936, 470, 32);
+  g.fillStyle = '#F4EFE6'; g.fill();
+  g.strokeStyle = 'rgba(217, 180, 106, 0.85)'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#6B4C10'; g.font = `700 26px ${NY_CARD_TEXT}`;
+  g.fillText('2027 한 줄 키워드', 120, 570);
+  g.fillStyle = '#24211D';
+  fitFont(g, kw.kw, 840, 700, 64, NY_CARD_TITLE);
+  g.fillText(kw.kw, 120, 668);
+  g.fillStyle = '#433E36';
+  let lineSize = 31, lines;
+  do { g.font = `400 ${lineSize}px ${NY_CARD_TEXT}`; lines = balanceLines(g, kw.line, 840); lineSize -= 2; } while (lines.length > 3 && lineSize > 24);
+  lines.slice(0, 3).forEach((t, i) => g.fillText(t, 120, 742 + i * 46));
+
+  /* 칩 3개: 띠 · 일간 · 오행 대표 기운 */
+  const chips = [`${r.animal}띠`, `${S.STEM[myStem]}(${S.STEM_H[myStem]}) · ${EL_INFO[me].name} 일간`, `대표 기운 ${EL_INFO[me].name}(${S.EL_H[me]})`];
+  let chipX = 120;
+  g.font = `700 25px ${NY_CARD_TEXT}`;
+  chips.forEach((t, i) => {
+    const tw = g.measureText(t).width;
+    const extra = i === 2 ? 34 : 0;
+    const w = tw + 40 + extra, h = 54, yy = 872;
+    roundRect(g, chipX, yy, w, h, 27);
+    g.fillStyle = '#F8F2E5'; g.fill();
+    g.strokeStyle = '#DDD3C0'; g.lineWidth = 2; g.stroke();
+    if (i === 2) { g.fillStyle = EL_INFO[me].color; g.beginPath(); g.arc(chipX + 27, yy + 27, 9, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#24211D';
+    g.fillText(t, chipX + 20 + extra, yy + 36);
+    chipX += w + 12;
+  });
+
+  /* 하단 문구 (이미지 단독 공유 대비) */
+  g.fillStyle = '#F6EBCF'; g.font = `600 30px ${NY_CARD_TEXT}`;
+  g.fillText('ohaeng-calendar · 재미로 보는 참고용', 80, 1252);
+  g.fillStyle = '#D9B46A'; g.font = `500 26px ${NY_CARD_TEXT}`;
+  g.fillText('dk8shorty-commits.github.io/ohaeng-calendar', 80, 1296);
+
+  const url = c.toDataURL('image/png');
+  $('nyCardImg').src = url;
+  $('nyCardSave').href = url;
+  $('nyCardWrap').hidden = false;
+  return c;
+}
+async function onNyShareClick() {
+  if (!state) return;
+  trackEvent('share_click');
+  const c = renderNyShareCard();
+  const fileName = '2027-정미년-신년카드.png';
+  let fileShareOk = false;
+  try {
+    if (navigator.share && navigator.canShare && typeof File !== 'undefined' && typeof Blob !== 'undefined') {
+      const probe = new File([new Blob(['x'], { type: 'image/png' })], 'p.png', { type: 'image/png' });
+      fileShareOk = !!navigator.canShare({ files: [probe] });
+    }
+  } catch (_) { fileShareOk = false; }
+  if (fileShareOk) {
+    try {
+      const blob = await new Promise(res => { try { c.toBlob(res, 'image/png'); } catch (_) { res(null); } });
+      if (blob) {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          $('nyShareMsg').textContent = '공유 창을 여는 중이에요…';
+          await navigator.share({ files: [file], title: '2027 정미년 신년 카드' });
+          $('nyShareMsg').textContent = '공유 창을 열었어요. 카드에는 생년월일·출생시간이 담기지 않아요.';
+          return;
+        }
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') { $('nyShareMsg').textContent = '공유를 취소했어요. 아래 카드로 저장할 수 있어요.'; return; }
+    }
+  }
+  try { $('nyCardSave').click(); } catch (_) {}
+  $('nyShareMsg').textContent = '신년 카드를 내려받았어요. 카드에는 생년월일·출생시간이 담기지 않아요.';
+}
+
 /* ---------- 이벤트 ---------- */
 async function copyShareLink() {
   if (!state) return;
@@ -1421,6 +1638,10 @@ function init() {
     });
   });
   $('littlyBuyBtn').addEventListener('click', () => trackEvent('buy_click'));
+  $('yearStickyBuy').addEventListener('click', () => trackEvent('buy_click'));
+  $('nySampleBtn').addEventListener('click', () => trackEvent('sample_click'));
+  $('nyShareBtn').addEventListener('click', onNyShareClick);
+  $('nyOpen2027').addEventListener('click', () => { trackEvent('tab_2027'); switchTab('year'); });
   bindScrollTracking();
   syncUnknown();
 
