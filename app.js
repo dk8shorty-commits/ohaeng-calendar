@@ -244,6 +244,7 @@ let inHistoryPop = false;
 let lastNavKey = '';
 let janExpanded = false;
 let daeunSex = null; // 메모리 전용 ('male' | 'female' | null) — 저장·전송 없음
+let helpUid = 0; // 월간 달력의 ? 도움말 상자 id 충돌 방지
 
 function isSandboxedNullOrigin() {
   try { return window.origin === 'null' || window.location.origin === 'null'; }
@@ -280,6 +281,50 @@ function setYearSticky(on) {
   if (el) el.hidden = !on;
   const r = $('scr-result');
   if (r) r.classList.toggle('year-active', !!on);
+}
+
+/* 해설·도움말 상자가 하단 고정 탭바·고정 CTA에 가리지 않으면 필요할 때만 부드럽게 스크롤한다.
+   이미 완전히 보이면 움직이지 않는다. */
+function revealAboveFixedBar(el) {
+  if (!el) return;
+  try {
+    const r = el.getBoundingClientRect();
+    if (!r.height) return;
+    const tab = $('tabBar');
+    let limit = tab ? tab.getBoundingClientRect().top : window.innerHeight;
+    const sticky = $('yearStickyCta');
+    if (sticky && !sticky.hidden) {
+      const sr = sticky.getBoundingClientRect();
+      if (sr.height > 0) limit = Math.min(limit, sr.top);
+    }
+    const GAP = 20, TOP_GAP = 12;
+    const maxBottom = limit - GAP;
+    let delta = 0;
+    if (r.bottom > maxBottom) delta = r.bottom - maxBottom;
+    if (r.top - delta < TOP_GAP) delta = r.top - TOP_GAP;
+    if (Math.abs(delta) < 1) return;
+    const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const target = Math.max(0, window.scrollY + delta);
+    try {
+      window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+    } catch (_) {
+      window.scrollBy(0, delta);
+    }
+  } catch (_) {}
+}
+
+/* 작은 '?' 도움말 토글: aria-controls가 가리키는 상자를 열고 닫는다 (터치 환경용) */
+function bindTermHelp() {
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest ? e.target.closest('button.term-q') : null;
+    if (!btn) return;
+    const box = document.getElementById(btn.getAttribute('aria-controls') || '');
+    if (!box) return;
+    const willOpen = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(willOpen));
+    box.hidden = !willOpen;
+    if (willOpen) revealAboveFixedBar(box);
+  });
 }
 
 function show(id, opts) {
@@ -542,6 +587,8 @@ function clearState() {
   $('shareMsg').textContent = '';
   $('shareBox').hidden = true;
   $('shareUrlInput').value = '';
+  ['ilganHelpBox', 'tengodHelpBox', 'sampleIlganHelp'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  document.querySelectorAll('button.term-q[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   $('monthMount').innerHTML = '';
   $('janFullWrap').innerHTML = '';
   $('janFullWrap').hidden = true;
@@ -615,6 +662,7 @@ function findTermDesc(name) {
 
 /* ---------- 이번 달 한 장 렌더 (연·월 재사용, ID 중복 없음) ---------- */
 function renderMonthPageInto(container, y, m, myStem, opts) {
+  const uid = 'mp' + (++helpUid);
   const showCta = !opts || opts.showCta !== false;
   const now = new Date();
   const isCurrentMonth = (now.getFullYear() === y && (now.getMonth() + 1) === m);
@@ -679,11 +727,12 @@ function renderMonthPageInto(container, y, m, myStem, opts) {
         <img class="${imgCls}" src="${bannerSrc}" width="1200" height="600" alt="" loading="lazy">
         <div class="month-banner-scrim" aria-hidden="true"></div>
         <div class="month-banner-copy">
-          <p class="month-pillar">${mpLabel} (15일 기준) · ${tg}</p>
+          <p class="month-pillar">${mpLabel} (15일 기준) · ${tg}<button type="button" class="term-q term-q-sm term-q-onimg" aria-controls="${uid}-pillar-help" aria-expanded="false" aria-label="십성 용어 뜻 보기">?</button></p>
           <h3 class="month-title">${y}년 ${m}월</h3>
         </div>
       </div>
       <div class="month-intro">
+        <p class="term-help-box month-pillar-help" id="${uid}-pillar-help" hidden>${tg} 같은 이름은 '나(일간)'와 이 달 월주 천간의 관계를 이르는 십성 용어예요.</p>
         <p class="month-headline">${info.headline}</p>
         <p class="month-overview">${info.overview}</p>
         <p class="month-basis-note">월주는 그달 15일 기준이라 절기 전후에는 실제 절기 월주와 다를 수 있어요.</p>
@@ -722,14 +771,16 @@ function renderMonthPageInto(container, y, m, myStem, opts) {
     </div>`;
 
   const detailBox = container.querySelector('.cal-day-detail');
+  const cddHelpId = `${uid}-day-help`;
   function showDayLine(dayNum) {
     const dt = new Date(y, m - 1, dayNum);
     const dp = S.dayPillar(y, m, dayNum);
     const rel = S.tenGod(myStem, dp.s);
     const v = weekVariant(startOfWeek(dt));
     detailBox.innerHTML =
-      `<div class="cdd-head">${m}월 ${dayNum}일 · <span>${rel}</span> · ${REL[rel].kw}</div>` +
-      `<p class="cdd-line">${REL[rel].lines[v]}</p>`;
+      `<div class="cdd-head">${m}월 ${dayNum}일 · <span>${rel}</span><button type="button" class="term-q term-q-sm" aria-controls="${cddHelpId}" aria-expanded="false" aria-label="십성 용어 뜻 보기">?</button> · ${REL[rel].kw}</div>` +
+      `<p class="cdd-line">${REL[rel].lines[v]}</p>` +
+      `<p class="term-help-box" id="${cddHelpId}" hidden>비견·식신 같은 이름은 '나(일간)'와 그날 천간의 관계를 이르는 십성 용어예요.</p>`;
     container.querySelectorAll('button.c-cell').forEach(btn => {
       const sel = (+btn.dataset.day === dayNum);
       btn.classList.toggle('is-selected', sel);
@@ -738,7 +789,10 @@ function renderMonthPageInto(container, y, m, myStem, opts) {
   }
   showDayLine(defaultSel);
   container.querySelectorAll('button.c-cell').forEach(btn => {
-    btn.addEventListener('click', () => showDayLine(+btn.dataset.day));
+    btn.addEventListener('click', () => {
+      showDayLine(+btn.dataset.day);
+      revealAboveFixedBar(detailBox);
+    });
   });
   const ctaBtn = container.querySelector('.go-plus-btn');
   if (ctaBtn) ctaBtn.addEventListener('click', () => switchTab('year'));
@@ -782,7 +836,9 @@ function renderResult() {
   const nextTerm = nextSolarTermKst(nowDate);
   const termChip = nextTerm.diff === 0 ? `오늘 절기 · ${nextTerm.name}` : `다음 절기 ${nextTerm.name} D-${nextTerm.diff}`;
 
-  $('meRow').innerHTML = `<span class="el"><span style="background:${EL_INFO[me].color}"></span>${EL_INFO[me].name} 일간 · ${stemName}(${S.STEM_H[myStem]}) · ${r.animal}띠</span>` +
+  if ($('ilganHelpBox')) $('ilganHelpBox').hidden = true;
+  if ($('ilganHelpBtn')) $('ilganHelpBtn').setAttribute('aria-expanded', 'false');
+  $('meRow').innerHTML = `<span class="el"><span style="background:${EL_INFO[me].color}"></span>${EL_INFO[me].name} 일간<button type="button" class="term-q term-q-sm" id="ilganHelpBtn" aria-controls="ilganHelpBox" aria-expanded="false" aria-label="일간 뜻 보기">?</button> · ${stemName}(${S.STEM_H[myStem]}) · ${r.animal}띠</span>` +
     `<span class="fine">${b.lunar ? `음력 ${b.m}.${b.d} → 양력 ${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}` : `${b.sy}.${pad2(b.sm)}.${pad2(b.sd)}`}${b.unknown ? ' · 시각 모름' : ' · ' + b.sinjiName}</span>`;
 
   /* 오행 5엠블럼 + 정체성 요약 */
@@ -812,13 +868,27 @@ function renderResult() {
     el.hidden = !edgeMsg;
   });
 
-  /* 이번 주 목록 */
-  $('weekDays').innerHTML = week.map(w => `
-    <li class="day${w.isToday ? ' today' : ''}">
+  /* 이번 주 목록 — 목록 안에서 해·달이 바뀌는 첫 날짜에 작은 라벨('N월' / '연도 · N월') */
+  if ($('tengodHelpBox')) $('tengodHelpBox').hidden = true;
+  if ($('tengodHelpBtn')) $('tengodHelpBtn').setAttribute('aria-expanded', 'false');
+  $('weekDays').innerHTML = week.map((w, i) => {
+    const prevD = i === 0
+      ? new Date(w.date.getFullYear(), w.date.getMonth(), w.date.getDate() - 1)
+      : week[i - 1].date;
+    const yearChanged = w.date.getFullYear() !== prevD.getFullYear();
+    const monthChanged = w.date.getMonth() !== prevD.getMonth();
+    const chgHtml = yearChanged
+      ? `<span class="date-change"><b class="dc-year">${w.date.getFullYear()}</b> · ${w.date.getMonth() + 1}월</span>`
+      : monthChanged
+        ? `<span class="date-change">${w.date.getMonth() + 1}월</span>`
+        : '';
+    return `
+    <li class="day${w.isToday ? ' today' : ''}${chgHtml ? ' month-start' : ''}">
       <div class="date"><b>${w.date.getDate()}</b>${WD[w.date.getDay()]}</div>
-      <div class="body"><span class="rel"><strong>${w.rel}</strong> · ${w.kw}</span><div class="line">${w.line}</div></div>
+      <div class="body">${chgHtml}<span class="rel"><strong>${w.rel}</strong> · ${w.kw}</span><div class="line">${w.line}</div></div>
       <span class="dot e${w.el}" style="background:${EL_INFO[w.el].color}" role="img" aria-label="오행 ${EL_INFO[w.el].name}">${S.EL_H[w.el]}</span>
-    </li>`).join('');
+    </li>`;
+  }).join('');
 
   /* 오늘 실천 3줄 */
   const today = week.find(w => w.isToday) || week[0];
@@ -826,7 +896,8 @@ function renderResult() {
   const td = COPY.tengodToday[today.rel];
   $('todayDetail').hidden = false;
   $('todayDetail').innerHTML =
-    `<div class="td-head"><b>${dayLabel}의 실천 3줄</b> · ${today.rel} <span style="white-space:nowrap">(${today.kw})</span></div>` +
+    `<div class="td-head"><b>${dayLabel}의 실천 3줄</b> · ${today.rel}<button type="button" class="term-q term-q-sm" aria-controls="todayTengodHelp" aria-expanded="false" aria-label="십성 용어 뜻 보기">?</button> <span style="white-space:nowrap">(${today.kw})</span></div>` +
+    `<p class="term-help-box" id="todayTengodHelp" hidden>비견·식신 같은 이름은 '나(일간)'와 그날 천간의 관계를 이르는 십성 용어예요.</p>` +
     `<div class="td-grid">` +
       `<div class="td-row"><span class="td-lbl">잘 맞는 일</span><span class="td-txt">${td.do}</span></div>` +
       `<div class="td-row"><span class="td-lbl">쉴 일</span><span class="td-txt">${td.rest}</span></div>` +
@@ -1640,9 +1711,13 @@ function init() {
   $('littlyBuyBtn').addEventListener('click', () => trackEvent('buy_click'));
   $('yearStickyBuy').addEventListener('click', () => trackEvent('buy_click'));
   $('nySampleBtn').addEventListener('click', () => trackEvent('sample_click'));
+  $('yearStickySample').addEventListener('click', () => trackEvent('sample_click'));
+  $('sampleHtmlBtn').addEventListener('click', () => trackEvent('sample_click'));
+  $('samplePdfBtn').addEventListener('click', () => trackEvent('sample_click'));
   $('nyShareBtn').addEventListener('click', onNyShareClick);
   $('nyOpen2027').addEventListener('click', () => { trackEvent('tab_2027'); switchTab('year'); });
   bindScrollTracking();
+  bindTermHelp();
   syncUnknown();
 
   /* 라이브 GitHub Pages에서만 무쿠키 익명 방문 집계 (생년월일·시각 미전송, 미니앱·로컬 제외) */

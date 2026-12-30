@@ -50,9 +50,10 @@
     <div class="home-body">
       <div class="sheet sample" aria-label="예시 달력">
         <div class="sheet-top">
-          <span class="range" id="sampleRange">예시 · 이번 주 7일</span>
+          <span class="sheet-top-l"><span class="range" id="sampleRange">예시 · 이번 주 7일</span><button type="button" class="term-q" aria-controls="sampleIlganHelp" aria-expanded="false" aria-label="일간 뜻 보기">?</button></span>
           <span class="badge">예시</span>
         </div>
+        <p class="term-help-box sheet-help" id="sampleIlganHelp" hidden>일간 = 나를 나타내는 태어난 날의 천간(오행)이에요.</p>
         <ul class="days" id="sampleDays"></ul>
       </div>
 
@@ -120,6 +121,7 @@
     <header class="head res-head">
       <h2 id="rTitle">이번 달 한 장</h2>
       <div class="me" id="meRow"></div>
+      <p class="term-help-box" id="ilganHelpBox" hidden>일간 = 나를 나타내는 태어난 날의 천간(오행)이에요.</p>
     </header>
 
     <!-- 탭 1: 오늘 -->
@@ -169,9 +171,10 @@
     <div id="panel-week" class="tab-panel" hidden>
       <div class="sheet">
         <div class="sheet-top">
-          <span class="range" id="rRange"></span>
+          <span class="sheet-top-l"><span class="range" id="rRange"></span><button type="button" class="term-q" id="tengodHelpBtn" aria-controls="tengodHelpBox" aria-expanded="false" aria-label="십성 용어 뜻 보기">?</button></span>
           <span class="badge today" id="rWeekBadge">이번 주</span>
         </div>
+        <p class="term-help-box sheet-help" id="tengodHelpBox" hidden>비견·식신 같은 이름은 '나(일간)'와 그날 천간의 관계를 이르는 십성 용어예요. 옆의 짧은 말이 그날의 해석이에요.</p>
         <ul class="days" id="weekDays"></ul>
       </div>
 
@@ -307,8 +310,8 @@
         <div class="ny-strip" id="nyStrip"></div>
         <p class="ny-strip-note" id="nyStripNote"></p>
         <div class="stack ny-actions">
-          <button type="button" class="gold-btn" id="nyOpen2027">5,900원 · 36쪽 만들기 (월 492원꼴)</button>
-          <a class="secondary" id="nySampleBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.html" target="_blank" rel="noopener">4쪽 샘플 보기</a>
+          <a class="gold-btn" id="nySampleBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.html" target="_blank" rel="noopener">4쪽 샘플 보기</a>
+          <button type="button" class="secondary" id="nyOpen2027">5,900원 · 36쪽 달력 보기</button>
           <button type="button" class="secondary" id="nyShareBtn">신년 카드 저장 · 공유</button>
         </div>
         <p class="fine ny-share-msg" id="nyShareMsg" aria-live="polite"></p>
@@ -334,9 +337,9 @@
             <li>결제 즉시 HTML·PDF 생성기 ZIP 다운로드</li>
             <li>단건 5,900원 · 자동결제 없음 · 환불 기준은 아래 안내 참고</li>
           </ul>
-          <a class="btn btn-primary" id="littlyBuyBtn" href="https://litt.ly/ohaengcal/sale/ZDVE91l" target="_blank" rel="noopener noreferrer">5,900원 · 36쪽 달력 구매하기</a>
-          <a class="secondary" id="sampleHtmlBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.html" target="_blank" rel="noopener">4쪽 샘플 미리보기 열기</a>
+          <a class="btn btn-primary" id="sampleHtmlBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.html" target="_blank" rel="noopener">4쪽 샘플 먼저 보기</a>
           <a class="secondary" id="samplePdfBtn" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.pdf" target="_blank" rel="noopener">인쇄용 4쪽 샘플 PDF</a>
+          <a class="gold-btn" id="littlyBuyBtn" href="https://litt.ly/ohaengcal/sale/ZDVE91l" target="_blank" rel="noopener noreferrer">5,900원 · 36쪽 달력 구매하기</a>
           <a class="secondary" id="feedbackBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSfwS5Ce22g-5g7g2niefmYr8H70AiAW1UkncwX09qY9pK1__A/viewform" target="_blank" rel="noopener noreferrer">의견 남기기 (익명 · 30초)</a>
         </div>
       </div>
@@ -421,11 +424,11 @@
   </button>
 </nav>
 
-<!-- 2027 탭에서만 보이는 모바일 하단 고정 구매 CTA -->
+<!-- 2027 탭에서만 보이는 모바일 하단 고정 CTA (샘플 먼저 → 구매) -->
 <div id="yearStickyCta" class="year-sticky" hidden>
   <div class="year-sticky-in">
-    <span class="ys-text"><b>5,900원</b> · 36쪽 · 월 492원꼴</span>
-    <a class="ys-btn" id="yearStickyBuy" href="https://litt.ly/ohaengcal/sale/ZDVE91l" target="_blank" rel="noopener noreferrer">구매하기</a>
+    <a class="ys-btn ys-btn-sample" id="yearStickySample" href="https://dk8shorty-commits.github.io/ohaeng-calendar/sample_4p.html" target="_blank" rel="noopener">4쪽 샘플 보기</a>
+    <a class="ys-btn ys-btn-buy" id="yearStickyBuy" href="https://litt.ly/ohaengcal/sale/ZDVE91l" target="_blank" rel="noopener noreferrer">5,900원 구매</a>
   </div>
 </div>
 </div>

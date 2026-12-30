@@ -648,19 +648,50 @@ button.c-cell:active { transform: scale(.96); }
 }
 .year-sticky-in {
   pointer-events: auto;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  max-width: 480px; margin: 0 auto; padding: 7px 8px 7px 14px; border-radius: 12px;
+  display: flex; align-items: center; gap: 8px;
+  max-width: 480px; margin: 0 auto; padding: 8px; border-radius: 12px;
   background: var(--band); color: var(--band-ink);
   border: 1px solid rgba(217, 180, 106, .45); box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
 }
-.ys-text { font-size: 13px; font-weight: 600; white-space: nowrap; }
-.ys-text b { color: var(--gold); font-weight: 700; }
 .ys-btn {
+  flex: 1 1 0; min-width: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 42px; padding: 0 18px; border-radius: 9px;
-  background: var(--gold); color: var(--night);
-  font-size: 14.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  min-height: 42px; padding: 0 10px; border-radius: 9px;
+  font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap;
 }
+.ys-btn-sample { background: var(--gold); color: var(--night); }
+.ys-btn-buy { background: transparent; color: var(--band-ink); border: 1px solid rgba(217, 180, 106, .6); font-weight: 600; }
 @media (min-width: 600px) {
   .year-sticky { left: 50%; right: auto; width: 100%; max-width: 480px; transform: translateX(-50%); }
 }
+
+/* ── 2026-12-31 실사용자 피드백: 용어 ? 도움말 · 달/해 바뀜 라벨 · 샘플 우선 CTA ── */
+.sheet-top-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.term-q {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; flex: 0 0 auto; border-radius: 50%;
+  border: 1px solid var(--edge); background: var(--wash); color: var(--gold-deep);
+  font-size: 12px; font-weight: 700; line-height: 1; vertical-align: 1px;
+}
+.term-q[aria-expanded="true"] { background: var(--gold); border-color: var(--gold); color: var(--night); }
+.term-q-sm { width: 18px; height: 18px; margin-left: 4px; font-size: 11px; }
+.term-q-onimg { border-color: rgba(246, 235, 207, .55); background: rgba(16, 24, 43, .45); color: var(--moon); }
+.term-q-onimg[aria-expanded="true"] { background: var(--gold); border-color: var(--gold); color: var(--night); }
+.term-help-box {
+  margin: 8px 0 0; padding: 8px 11px; border-radius: 8px;
+  background: var(--wash); border: 1px solid var(--line);
+  font-size: 12.5px; line-height: 1.5; color: var(--soft);
+}
+.sheet-help { margin: 0; padding: 9px var(--pad); border-radius: 0; border-width: 0 0 1px; }
+.month-pillar-help { margin: 0 0 10px; }
+#todayDetail .term-help-box { margin-top: 8px; }
+
+.date-change {
+  display: inline-block;
+  margin: 0 0 4px; padding: 1px 8px; border-radius: 999px;
+  background: var(--sheet); border: 1px solid var(--gold-deep);
+  color: var(--gold-deep); font-size: 11.5px; font-weight: 700; line-height: 1.35;
+  white-space: nowrap;
+}
+.date-change .dc-year { font-weight: 800; }
+.plus-cta .gold-btn { min-height: 50px; }
